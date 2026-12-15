@@ -74,7 +74,9 @@ function whenFileMakerReady() {
   return readyPromise;
 }
 
-async function performScript(scriptName, parameter = {}) {
+// timeoutMs: raise it for scripts that go to the server, which legitimately
+// take longer than a local query.
+async function performScript(scriptName, parameter = {}, { timeoutMs = SCRIPT_TIMEOUT_MS } = {}) {
   const ready = await whenFileMakerReady();
 
   if (!ready) {
@@ -96,11 +98,11 @@ async function performScript(scriptName, parameter = {}) {
       reject(
         new Error(
           `FileMaker did not respond to "${scriptName}" within ${
-            SCRIPT_TIMEOUT_MS / 1000
+            timeoutMs / 1000
           }s. Check that the script exists and that the web viewer has "Allow JavaScript to perform FileMaker scripts" enabled.`
         )
       );
-    }, SCRIPT_TIMEOUT_MS);
+    }, timeoutMs);
 
     pending.set(promiseID, { resolve, reject, timer });
 
@@ -144,6 +146,21 @@ window[CALLBACK_NAME] = function (promiseID, result) {
   }
 };
 
+// Fire-and-forget: First Setup asks its questions in FileMaker dialogs and
+// ends by running Startup, which reloads this page -- so there is nothing to
+// wait for, and a tech typing a password must not hit a timeout.
+async function startFirstSetup() {
+  const ready = await whenFileMakerReady();
+  if (!ready) {
+    if (IS_DEV) {
+      const mod = await import("./devMock.js");
+      await mod.mockFirstSetup();
+    }
+    return;
+  }
+  window.FileMaker.PerformScript("First Setup", "{}");
+}
+
 // Fire-and-forget: asks FileMaker to run "Load Manufacturers", which is
 // expected to call window.loadManufacturers(data) directly once ready
 // (same FM->JS push convention as loadLocationList/loadLocationDetail).
@@ -184,6 +201,7 @@ async function requestProfiles() {
 
 export {
   performScript,
+  startFirstSetup,
   isFileMakerAvailable,
   whenFileMakerReady,
   requestManufacturers,

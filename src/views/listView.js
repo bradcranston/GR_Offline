@@ -3,7 +3,7 @@ import { escapeHtml, formatAddress, formatSince } from "../utils.js";
 export function renderLocationList(
   root,
   locations,
-  { onSelect, onUpload, onNewLocation, pendingCount = 0, cachedAt = null, stale = false } = {}
+  { onSelect, onUpload, onDownloadRoute, onNewLocation, pendingCount = 0, cachedAt = null, stale = false } = {}
 ) {
   const items = locations || [];
   const cacheNote = cachedAt
@@ -21,6 +21,7 @@ export function renderLocationList(
           : ""
       }
       <button class="btn btn-secondary btn-new-location" id="newLocationBtn">+ Location</button>
+      <button class="btn btn-new-location" id="updateRouteBtn">Update Route</button>
       <button class="btn btn-upload ${
         pendingCount ? "btn-upload-pending" : ""
       }" id="uploadBtn">Upload${pendingCount ? ` (${pendingCount})` : ""}</button>
@@ -89,6 +90,11 @@ export function renderLocationList(
   const uploadEl = root.querySelector("#uploadBtn");
   if (uploadEl) {
     uploadEl.addEventListener("click", () => onUpload && onUpload(uploadEl));
+  }
+
+  const updateEl = root.querySelector("#updateRouteBtn");
+  if (updateEl) {
+    updateEl.addEventListener("click", () => onDownloadRoute && onDownloadRoute());
   }
 
   listEl.addEventListener("click", (e) => {

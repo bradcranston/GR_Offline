@@ -1,6 +1,6 @@
 # GR_Offline — where things stand
 
-Last updated 2026-10-08, against the offline DDR exported 4:52 PM that day
+Last updated 2026-12-14 (see "First open" at the end). The section below is from 2026-10-08, against the offline DDR exported 4:52 PM that day
 (`DDRs/20261008/`).
 
 ## In the file and verified
@@ -361,3 +361,35 @@ button belongs in the UI file `GasketsRock`, calling the data-file script.
       (generate-ui-download-script, 8 steps) into GasketsRock_Sandbox; add a
       button running it with hide condition `not inSandbox`. Remove the hide
       and the script's sandbox guard when the field app goes live.
+
+## First open without the install link (2026-12-14)
+
+A copy opened directly (Files, Downloads, AirDrop) was a dead end: `Startup`
+exited quietly for an un-set-up Guest, `First Setup` refused without the URL's
+account, and the app had no way to fetch a route. Generated and browser-tested
+against the dev mock. Installed in the hosted `GasketsRockOffline_Sandbox`
+2026-12-14, all four scripts and the widget. **None of the new scripts has been
+run in FileMaker yet.**
+
+- [x] `Download Route` (new, id 144), `GetLocationList` (53 steps) and `First
+      Setup` (119) edited in place. `Import Route` is unchanged.
+- [x] `Startup` (95) edited in place and read back; still the file's
+      OnFirstWindowOpen trigger.
+- [x] `npm run deploy-to-fm` -- 50,492 characters in the HTML record.
+- [x] `Guest Access` has `fmurlscript` and can run every script; the
+      OnFirstWindowOpen trigger is `Startup`.
+- [ ] `GSR_Gaskets Rock_Sandbox::OfflineApp` had 0 records in DDR 20261209, and
+      `GasketsRock_Sandbox` no longer has its `Download Offline App` script.
+      Re-insert the finished copy; re-paste the script and button.
+- [ ] iPad tests: open a fresh copy directly -> Set Up -> wrong name refused ->
+      right name -> route arrives; Cancel returns to the setup screen; airplane
+      mode gives the connection message; "Later" then Download Route; edit ->
+      Update Route refused -> Upload -> Update Route works; install from the
+      live button still goes straight into First Setup.
+- [ ] `USERS` lookup over OData (`Account_Name`, `CustomersAssigned`) is not yet
+      run signed in (unauthenticated it answers 401); the OData account needs view on those two fields.
+- Setup checks that the account name EXISTS, not that the person is its owner.
+  Anyone with the file and a colleague's account name can load that route.
+  Accepted by Brad 2026-12-14; don't restrict setup to the install link.
+- Also fixed: the pending count was never refreshed after Upload, and Upload
+  timed out in the app after 20 s (now 10 minutes).

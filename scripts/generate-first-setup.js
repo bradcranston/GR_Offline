@@ -8,9 +8,12 @@
 // account of the person signed in to the live file. The copy signs in as
 // [Guest] automatically (File Options) and this runs:
 //
-//   1. Refuses without an account, for a name the master already has
-//      (Admin, [Guest] -- install probe run 2: Add Account 12, Re-Login 212),
-//      and in a copy that is already set up.
+//   1. Refuses a name the master already has (Admin, [Guest] -- install probe
+//      run 2: Add Account 12, Re-Login 212), and a copy already set up.
+//      With no account (the widget's Set Up This iPad button, for a copy opened
+//      directly) it asks for the Gaskets Rock account name and checks it in the
+//      server's USERS before creating anything: a typo would otherwise leave
+//      the copy set up for an account with no route.
 //   2. Asks once for a password, into Sync_Settings::zg_SetupPassword, cleared
 //      straight after. It never travels: not in the URL, not read from Users.
 //   3. Add Account [ account ; password ; FieldTech ], marks the copy set up
@@ -36,6 +39,16 @@ const SCRIPT = "First Setup";
 const PASSWORD_FIELD = { table: "Sync_Settings", id: 37, name: "zg_SetupPassword" };
 const PRIVILEGE_SET = { name: "FieldTech" }; // must exist before pasting (ODATA_ACCOUNT.md)
 const SETTINGS_LAYOUT = { id: 4, name: "Sync_Settings" };
+const HOST = "https://gr.cranstonhost.com/fmi/odata/v4/";
+const STATUS_CALC = `Let ( p = Position ( $headerResponse ; "HTTP/" ; Length ( $headerResponse ) ; -1 ) ; GetAsNumber ( Middle ( $headerResponse ; Position ( $headerResponse ; " " ; p ; 1 ) + 1 ; 3 ) ) )`;
+const LOOKUP_CURL = [
+  `"--X GET`,
+  '--H \\"Accept: application/json\\"',
+  '--H \\"OData-Version: 4.0\\"',
+  '--H \\"Authorization: Basic " & $auth & "\\"',
+  "--dump-header $headerResponse",
+  '"',
+].join("\n");
 const RESERVED = ["admin", "[guest]"];
 
 const say = (title, message) => S.showCustomDialog(`"${title}"`, message);
@@ -58,16 +71,79 @@ function build() {
       "$account",
       `Let ( [ p = Get ( ScriptParameter ) ; j = JSONGetElement ( p ; "account" ) ] ; Trim ( If ( Left ( p ; 1 ) = "{" and Left ( j ; 1 ) ≠ "?" ; j ; p ) ) )`
     ),
-    S.ifStep("IsEmpty ( $account )"),
-    say("Open from Gaskets Rock", `"Set up the field app from the Download offline app button in Gaskets Rock."`),
+    S.ifStep(`GetAsNumber ( ExecuteSQL ( "select \\"Initialized\\" from \\"Sync_Settings\\"" ; "" ; "" ) ) = 1`),
+    say("Already set up", `"This copy is already set up. Close it and open it again to sign in."`),
     S.exitScript(`""`),
+    S.endIf(),
+    S.comment(""),
+    S.banner("NO ACCOUNT GIVEN: ASK, AND CHECK IT WITH THE SERVER"),
+    S.comment("Borrows the password global for the name -- one text global, always cleared."),
+    S.ifStep("IsEmpty ( $account )"),
+    S.setVar("$problem", `""`),
+    S.loop(),
+    S.setFieldByName(`"${PASSWORD_FIELD.table}::${PASSWORD_FIELD.name}"`, "$account"),
+    S.showCustomDialogInput(
+      `"Set up the field app"`,
+      `If ( IsEmpty ( $problem ) ; "" ; $problem & ¶ & ¶ ) & "Enter the account name you use to sign in to Gaskets Rock. You need a connection for this step."`,
+      ["Continue", "Cancel"],
+      [{ ...PASSWORD_FIELD, label: "Account name" }]
+    ),
+    S.setVar("$choice", "Get ( LastMessageChoice )"),
+    S.setVar("$account", `Trim ( ${PASSWORD_FIELD.table}::${PASSWORD_FIELD.name} )`),
+    S.setFieldByName(`"${PASSWORD_FIELD.table}::${PASSWORD_FIELD.name}"`, `""`),
+    S.exitLoopIf("$choice ≠ 1"),
+    S.setVar(
+      "$problem",
+      `Case (
+  IsEmpty ( $account ) ; "The account name was empty." ;
+  not IsEmpty ( FilterValues ( Lower ( $account ) ; "${RESERVED.join("¶")}" ) ) ; "The account " & $account & " can't be used in the field app. Use your own." ;
+  Length ( Filter ( $account ; "&#%+?/\\\\" ) ) > 0 ; "No Gaskets Rock account is named " & $account & ". Check the spelling." ;
+  IsEmpty ( _ODataAuth ( ) ) or Left ( _ODataAuth ( ) ; 1 ) = "?" ; "This copy has no server login. Ask the office for a new copy." ;
+  ""
+)`
+    ),
+    S.ifStep("IsEmpty ( $problem )"),
+    S.setVar("$auth", "_ODataAuth ( )"),
+    S.comment("An apostrophe is doubled inside an OData string. No GetAsURLEncoded: the step"),
+    S.comment("encodes the URL itself. Characters that would end the query are refused above."),
+    S.setVar(
+      "$url",
+      `"${HOST}" & Case ( inSandbox ; "GSR_Gaskets Rock_Sandbox" ; "GSR_Gaskets Rock" ) & "/USERS?$filter=Account_Name eq '" & Substitute ( $account ; "'" ; "''" ) & "'&$select=Account_Name,CustomersAssigned"`
+    ),
+    S.setVar("$curl", LOOKUP_CURL),
+    S.setVar("$headerResponse", `""`),
+    S.setVar("$response", `""`),
+    S.insertFromURL("$url", "$curl", "$response"),
+    S.setVar("$netError", "Get ( LastError )"),
+    S.setVar("$status", STATUS_CALC),
+    S.setVar("$found", `Let ( v = JSONGetElement ( $response ; "value[0]Account_Name" ) ; If ( Left ( v ; 1 ) = "?" ; "" ; v ) )`),
+    S.setVar("$assigned", `Let ( v = JSONGetElement ( $response ; "value[0]CustomersAssigned" ) ; If ( Left ( v ; 1 ) = "?" or v = "null" ; "" ; v ) )`),
+    S.setVar("$response", `""`),
+    S.setVar(
+      "$problem",
+      `Case (
+  $netError ≠ 0 ; "Could not reach the server (error " & $netError & "). Check the connection and try again." ;
+  $status ≠ 200 ; "The server refused the request (" & $status & "). Try again, or ask the office." ;
+  IsEmpty ( $found ) ; "No Gaskets Rock account is named " & $account & ". Check the spelling." ;
+  IsEmpty ( $assigned ) ; "No customers are assigned to " & $found & ". Ask the office to assign your route first." ;
+  ""
+)`
+    ),
+    S.comment("The server's own spelling: the account name is the tech's identity from here on."),
+    S.ifStep("IsEmpty ( $problem )"),
+    S.setVar("$account", "$found"),
+    S.endIf(),
+    S.endIf(),
+    S.exitLoopIf("IsEmpty ( $problem )"),
+    S.endLoop(),
+    S.setVar("$auth", `""`),
+    S.setVar("$curl", `""`),
+    S.ifStep("$choice ≠ 1"),
+    S.exitScript(`""`),
+    S.endIf(),
     S.endIf(),
     S.ifStep(`not IsEmpty ( FilterValues ( Lower ( $account ) ; "${RESERVED.join("¶")}" ) )`),
     say("Can't set up this account", `"The account " & $account & " can't be used in the field app. Sign in to Gaskets Rock with your own account and download again."`),
-    S.exitScript(`""`),
-    S.endIf(),
-    S.ifStep(`GetAsNumber ( ExecuteSQL ( "select \\"Initialized\\" from \\"Sync_Settings\\"" ; "" ; "" ) ) = 1`),
-    say("Already set up", `"This copy is already set up. Close it and open it again to sign in."`),
     S.exitScript(`""`),
     S.endIf(),
     S.comment(""),
@@ -90,7 +166,7 @@ function build() {
     S.endLoop(),
     S.ifStep(`$choice ≠ 1`),
     S.setVar("$pw", `""`),
-    say("Setup cancelled", `"Nothing was changed. Download again from Gaskets Rock when you're ready."`),
+    say("Setup cancelled", `"Nothing was changed. Tap Set Up This iPad when you're ready."`),
     S.exitScript(`""`),
     S.endIf(),
     S.comment(""),

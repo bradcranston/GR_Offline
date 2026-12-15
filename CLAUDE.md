@@ -23,6 +23,7 @@ next regeneration silently discards the change.
 | `Prepare for Distribution` | `generate-prepare-distribution.js` | `generate-prepare-distribution` |
 | `Import Route` (offline file) | `generate-import-route.js` | `generate-import-route` |
 | `Build Route Export` (**GSR data file**) | `generate-build-route-export.js` | `generate-build-route-export` |
+| `Download Route` (offline file) | `generate-download-route.js` | `generate-download-route` |
 | `First Setup` (offline file) | `generate-first-setup.js` | `generate-first-setup` |
 | `Download Offline App` (**GSR data file**) | `generate-download-offline-app.js` | `generate-download-offline-app` |
 | `Backfill __ID`, `... - Run on Server` (**GSR data file**) | `generate-backfill-ids.js` | `generate-backfill-ids` |
@@ -40,7 +41,7 @@ into the wrong file twice; check the window title before pasting.
 
 | File | Scripts |
 |---|---|
-| Offline (`GasketsRockOffline`, `_Sandbox`) | `Startup`, `GetLocationList`, `GetLocationDetail`, `SaveEquipmentList`, `SaveLocation`, `UploadChanges`, `Initial Download`, `Prepare for Distribution`, `Import Route`, `First Setup`; house `UploadToHTML`. |
+| Offline (`GasketsRockOffline`, `_Sandbox`) | `Startup`, `GetLocationList`, `GetLocationDetail`, `SaveEquipmentList`, `SaveLocation`, `UploadChanges`, `Initial Download`, `Prepare for Distribution`, `Import Route`, `Download Route`, `First Setup`; house `UploadToHTML`. |
 | Data (`GSR_Gaskets Rock`, `_Sandbox`) | `Build Route Export` (runs on the server, called over OData), `Download Offline App` (exports `OfflineApp::File`, opens the copy). Tables `OfflineApp`, `RouteExports`. |
 | UI (`GasketsRock`, `_Sandbox`) | `Download Offline App` (a hand-off: Perform Script from file "Data"; refuses outside the sandbox) and the **Download offline app button** (added by hand, hide condition `not inSandbox`) that runs it. |
 
@@ -67,7 +68,7 @@ The files start with `<Script>`, so they paste as whole named scripts.
 **Paste callees before callers.** A Perform Script step binds to the script of
 that name *when it is pasted*; pasting a caller first leaves it pointing at
 nothing, or at an old copy you then delete -- and the call fails silently.
-Offline order: `Import Route`, `Startup`, then `First Setup`. After replacing
+Offline order: `Import Route`, `Download Route`, `Startup`, then `First Setup`. After replacing
 `Startup`, re-point File Options -> Script Triggers -> OnFirstWindowOpen.
 
 A script already in the file is not replaced — rename the old one first, verify the

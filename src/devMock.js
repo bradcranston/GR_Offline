@@ -27,6 +27,20 @@ export async function mockLoadProfiles() {
   window.loadProfiles && window.loadProfiles(profilesData);
 }
 
+// Dev aid: open http://localhost:1234/?state=setup or ?state=noroute to see
+// what a tech sees on the first open, or after setup with no route yet.
+// &fail makes the route download fail.
+const params = new URLSearchParams(window.location.search);
+let firstOpenState = params.get("state");
+let pendingCount = 2;
+
+// Stands in for First Setup's dialogs, which end by reloading the page.
+export async function mockFirstSetup() {
+  await delay(400);
+  console.info("[dev mock] First Setup");
+  window.location.search = "";
+}
+
 export async function mockPerformScript(scriptName, parameter) {
   await delay(200);
 
@@ -56,12 +70,22 @@ export async function mockPerformScript(scriptName, parameter) {
         equipment,
       };
     }
+    case "Download Route": {
+      await delay(1200);
+      if (params.has("fail")) {
+        throw new Error("Could not reach the server (error 1631). Check the connection and try again.");
+      }
+      firstOpenState = null;
+      return { success: true, warnings: "", tables: { LOCATIONS: { expected: 1, imported: 1 } } };
+    }
     case "GetLocationList": {
+      if (firstOpenState === "setup") return { needsSetup: true };
+      if (firstOpenState === "noroute") return { locations: [], locationCount: 0, needsDownload: true };
       const listData = await import("../listLocationData.json");
       return {
         locations: listData.default || listData,
         locationCount: (listData.default || listData).length,
-        pendingCount: 2,
+        pendingCount,
         needsDownload: false,
         customers: [
           { __kp_Customer: 2889, Customer_Name: "Smashburger" },
@@ -79,7 +103,8 @@ export async function mockPerformScript(scriptName, parameter) {
     }
     case "UploadChanges": {
       console.info("[dev mock] UploadChanges");
-      return { uploaded: 3, failed: 0, conflicts: [] };
+      pendingCount = 0;
+      return { uploaded: 2, failed: 0, conflicts: [] };
     }
     case "DeleteEquipmentItem": {
       console.info("[dev mock] DeleteEquipmentItem", parameter);

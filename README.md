@@ -62,8 +62,10 @@ rather than a push on purpose: the previous sketch was `Set Web Viewer` → `Pau
 A pull cannot race, because the widget only asks once it exists.
 
 `GetLocationList` returns the list plus the state the widget needs to decide what to
-render — `needsDownload` when the local tables are empty (so the tech is told to run
-`Initial Download` instead of staring at an empty list), and `pendingCount`, which badges
+render — `needsSetup` while the copy is still signed in as `[Guest]` (the app offers
+**Set Up This iPad**, which runs `First Setup`), `needsDownload` when the local tables are
+empty (the app offers **Download Route**, which runs `Import Route` through the
+`Download Route` script), and `pendingCount`, which badges
 the Upload button so a day's unsent work is visible at a glance.
 
 ## FileMaker → JS

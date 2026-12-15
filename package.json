@@ -33,6 +33,7 @@
     "generate-build-route-export": "node ./scripts/generate-build-route-export",
     "generate-import-route": "node ./scripts/generate-import-route",
     "generate-test-import-route": "node ./scripts/generate-test-import-route",
+    "generate-download-route": "node ./scripts/generate-download-route",
     "generate-first-setup": "node ./scripts/generate-first-setup",
     "generate-download-offline-app": "node ./scripts/generate-download-offline-app",
     "generate-test-app-state": "node ./scripts/generate-test-app-state",

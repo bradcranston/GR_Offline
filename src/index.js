@@ -1,6 +1,7 @@
 import "./style.css";
 import {
   performScript,
+  startFirstSetup,
   whenFileMakerReady,
   requestManufacturers,
   requestProfiles,
@@ -20,6 +21,11 @@ import { showAlert, showConfirm } from "./views/dialog.js";
 
 const root = document.getElementById("app");
 
+// Network scripts. The server alone may spend 5 minutes preparing a route, and
+// an upload makes two requests per changed row.
+const ROUTE_TIMEOUT_MS = 15 * 60 * 1000;
+const UPLOAD_TIMEOUT_MS = 10 * 60 * 1000;
+
 // Guards against a slow FileMaker response landing after the tech has
 // already navigated somewhere else.
 let pendingDetailId = null;
@@ -31,10 +37,6 @@ function showLoading(message) {
   root.innerHTML = `<p class="loading-state">${message}</p>`;
 }
 
-// An empty list because the route was never downloaded is a completely
-// different situation from an empty list because the search matched
-// nothing. Saying so is the difference between a tech retrying for ten
-// minutes and a tech running Initial Download.
 // Any boot failure the tech can act on. A blank screen or a permanent
 // spinner tells them nothing; this at least names the thing to check.
 function showBootError(headline, detail) {
@@ -50,18 +52,44 @@ function showBootError(headline, detail) {
   root.querySelector("#retryBtn").addEventListener("click", () => location.reload());
 }
 
+// The copy was opened directly and belongs to nobody yet (signed in as Guest).
+// First Setup asks for the account, downloads the route and reloads this page.
+function showNeedsSetup() {
+  state.view = "needsSetup";
+  // Anything cached here came from an earlier copy on this iPad.
+  cache.clearCache();
+  root.innerHTML = `
+    <header class="app-bar"><h1>Gaskets Rock</h1></header>
+    <div class="setup-state">
+      <p class="setup-headline">Set up this iPad</p>
+      <p>Enter your Gaskets Rock account name and choose a password for this
+      iPad. Your route downloads next, and then works offline.</p>
+      <p>You need a connection for this step.</p>
+      <button class="btn btn-primary" id="setupBtn">Set Up This iPad</button>
+    </div>
+  `;
+  root.querySelector("#setupBtn").addEventListener("click", () => {
+    startFirstSetup().catch((err) => {
+      console.error(err);
+      showAlert(err && err.message ? err.message : "Please try again.", { title: "Couldn't start setup" });
+    });
+  });
+}
+
+// An empty list because the route was never downloaded is a completely
+// different situation from an empty list because the search matched nothing.
 function showNeedsDownload() {
   state.view = "needsDownload";
   root.innerHTML = `
     <header class="app-bar"><h1>Gaskets Rock</h1></header>
     <div class="setup-state">
-      <p class="setup-headline">No locations on this device yet.</p>
-      <p>Run <strong>Initial Download</strong> from FileMaker while you have a
-      connection. Once it finishes, your route is available offline.</p>
-      <button class="btn btn-primary" id="retryBtn">Check again</button>
+      <p class="setup-headline">No locations on this iPad yet</p>
+      <p>Download your route while you have a connection. Once it finishes, it
+      works offline.</p>
+      <button class="btn btn-primary" id="downloadBtn">Download Route</button>
     </div>
   `;
-  root.querySelector("#retryBtn").addEventListener("click", bootFromFileMaker);
+  root.querySelector("#downloadBtn").addEventListener("click", handleDownloadRoute);
 }
 
 function showList(locations, { savedAt = null, stale = false } = {}) {
@@ -74,6 +102,7 @@ function showList(locations, { savedAt = null, stale = false } = {}) {
   renderLocationList(root, state.locationList, {
     onSelect: handleSelectLocation,
     onUpload: handleUpload,
+    onDownloadRoute: handleDownloadRoute,
     onNewLocation: handleNewLocation,
     pendingCount: state.pendingCount,
     cachedAt: state.listSavedAt,
@@ -136,7 +165,7 @@ async function handleUpload(buttonEl) {
     buttonEl.textContent = "Uploading\u2026";
   }
   try {
-    const result = await performScript("UploadChanges", {});
+    const result = await performScript("UploadChanges", {}, { timeoutMs: UPLOAD_TIMEOUT_MS });
     // The credential and environment guards answer { error } -- without this
     // they read as "Nothing to upload".
     if (result && result.error) throw new Error(result.error);
@@ -182,6 +211,55 @@ async function handleUpload(buttonEl) {
       buttonEl.disabled = false;
       buttonEl.textContent = "Upload";
     }
+    await refreshListQuietly();
+  }
+}
+
+// After an upload the badge must drop to what is really still waiting --
+// otherwise Update Route keeps refusing. Leaves the screen alone if the tech
+// has opened a location meanwhile.
+async function refreshListQuietly() {
+  try {
+    const res = await performScript("GetLocationList", {});
+    if (!res || !Array.isArray(res.locations)) return;
+    state.pendingCount = res.pendingCount || 0;
+    cache.saveLocationList(res.locations);
+    if (state.view === "list") showList(res.locations, { savedAt: Date.now(), stale: false });
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// The other half of syncing: replaces what is on the iPad with the office's
+// current copy. Import Route refuses while edits are waiting, so nothing unsent
+// can be lost; checking here first saves the tech a trip to the server.
+async function handleDownloadRoute() {
+  if (state.pendingCount > 0) {
+    showAlert("Upload your changes first, then update your route.", { title: "Changes not uploaded yet" });
+    return;
+  }
+  const hadList = state.locationList.length > 0;
+  showLoading("Downloading your route&hellip;<br />This can take a minute or two. Keep the app open.");
+  try {
+    const result = await performScript("Download Route", {}, { timeoutMs: ROUTE_TIMEOUT_MS });
+    if (!result || !result.success) throw new Error("The route download didn't finish.");
+    await bootFromFileMaker({ refreshReference: true });
+    if (result.warnings) {
+      showAlert(
+        "Some of your route may be missing. Try Update Route again, and tell the office if this keeps happening.\n\n" +
+          result.warnings,
+        { title: "Route downloaded with problems" }
+      );
+    } else if (state.view === "needsDownload") {
+      showAlert("The server has no active locations for your account. Ask the office to check your route.", {
+        title: "Your route is empty",
+      });
+    }
+  } catch (err) {
+    console.error(err);
+    if (hadList) showList(state.locationList, { stale: state.listIsStale });
+    else showNeedsDownload();
+    showAlert(err && err.message ? err.message : "Please try again.", { title: "Route not downloaded" });
   }
 }
 
@@ -437,12 +515,17 @@ const IS_DEV = process.env.NODE_ENV !== "production";
 // Ask FileMaker for the list as soon as we can. A pull cannot race the web
 // viewer's load the way a timed push can -- we only ask once we exist. The
 // cached copy is what the tech looks at meanwhile.
-async function bootFromFileMaker() {
-  if (!hydrated) showLoading("Loading locations&hellip;");
+async function bootFromFileMaker({ refreshReference = false } = {}) {
+  if (!hydrated && !refreshReference) showLoading("Loading locations&hellip;");
   try {
     const res = await performScript("GetLocationList", {});
     if (res && res.error) throw new Error(res.error);
+    if (res && res.needsSetup) {
+      showNeedsSetup();
+      return;
+    }
     if (res && res.needsDownload) {
+      state.locationList = [];
       showNeedsDownload();
       return;
     }
@@ -451,6 +534,11 @@ async function bootFromFileMaker() {
     state.customers = (res && res.customers) || [];
     cache.saveLocationList(locations);
     showList(locations, { savedAt: Date.now(), stale: false });
+    // Pull the reference lists up front rather than on first modal open, so
+    // the equipment form still works once the tech goes offline. Only now: before
+    // setup or the first download there are none to read.
+    if (refreshReference || !state.manufacturerList.length) requestManufacturers();
+    if (refreshReference || !state.profileList.length) requestProfiles();
   } catch (err) {
     console.error(err);
     if (hydrated) {
@@ -475,10 +563,6 @@ async function bootFromFileMaker() {
 
   if (ready) {
     bootFromFileMaker();
-    // Pull the reference lists up front rather than on first modal open, so
-    // the equipment form still works once the tech goes offline.
-    if (!state.manufacturerList.length) requestManufacturers();
-    if (!state.profileList.length) requestProfiles();
     return;
   }
 
@@ -487,11 +571,8 @@ async function bootFromFileMaker() {
       console.info("[dev] simulating offline -- serving cached data only");
       return;
     }
-    // Local browser bootstrap: stand in for FileMaker's data.
-    const mod = await import("../listLocationData.json");
-    window.loadLocationList(mod.default || mod);
-    if (!state.manufacturerList.length) requestManufacturers();
-    if (!state.profileList.length) requestProfiles();
+    // Plain browser: the same boot, answered by devMock.js.
+    bootFromFileMaker();
     return;
   }
 
