@@ -286,9 +286,11 @@ Screens installed in `GasketsRockOffline_Sandbox`; not on an iPad, not in produc
       `f_substitutePart`, which is what the office's own Special Order button sets.
       Choosing the part itself (`_ID_Part_SpecialOrder`) is still office-only.
 - [x] Equipment search; Tax Exempt as Yes/No (0 or blank = No).
-- [ ] Still open on the task: adding a location like the main file (Brand Name, Location
-      Name, No Name / No Number), billing and shipping on Edit Location, add a contact,
-      tap to call or email, delete a new location before upload.
+- [x] Adding a location like the main file, billing and shipping, add a contact, tap to call
+      or email, delete a new location before upload: built, see "Location form, contacts,
+      delete unsent" below.
+- [x] Decided 2026-12-16 (Brad): the download brings every active location of the tech's
+      assigned customers. The task's "assigned tomorrow" line does not apply; no date filter.
 - [ ] `npm run deploy-to-fm` reported success but installed nothing (2026-12-16); running
       `UploadToHTML` through Genie worked. Check `HTML::HTML` after a deploy.
 
