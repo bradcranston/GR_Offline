@@ -565,8 +565,7 @@ would upload it.
 **Both scripts must be in the production file before the new screens are**: the old form
 required a brand, so it could not send three blanks.
 
-Still in the sandbox: location 44944 (`ZZTESTLOC261216000077`) with its Address records, and its
-copy in the offline file.
+The test location (44944) was deleted from both sandbox files, with its two Address records.
 
 Not tested: `OpenLink` (calls and emails) on an iPad, refusal to delete an office location, and
 saves under the FieldTech account.
