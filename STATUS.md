@@ -546,6 +546,27 @@ Each address change adds an Address record and leaves the old one on the locatio
 
 The ZZ TEST records from this test were deleted from both sandbox files on 2026-12-16.
 
-Not tested: `OpenLink` (calls and emails) on an iPad, refusal to delete an office location,
-saves under the FieldTech account, and an address edit on an office location that has a full
-name but no brand (the name should stay as it is).
+### Full name erased by an address edit (found and fixed 2026-12-16, sandbox)
+
+An office location with a full name but no brand, identifier or number lost its name when any
+edit to it was uploaded: the three blanks were sent, and `Location_Name` rebuilds itself when
+one of them is written. `UploadChanges` now leaves the three out when all are blank, and
+`ResolveConflict` does the same for "Use office version" (`skipWhenAllBlank` in
+`scripts/uploadTables.js`). Both edited in place; `UploadChanges` differs from the generated
+script only in comments.
+
+Retested on ZZ TEST - Legacy #77: address changed and note cleared, office name kept; "Use
+office version" kept the iPad's name; adding a brand and number still renames it in the office.
+
+Left as is: if a tech gives such a location a brand, the office edits it too, and the tech picks
+"Use office version", the iPad keeps the tech's brand until the next download, and a later edit
+would upload it.
+
+**Both scripts must be in the production file before the new screens are**: the old form
+required a brand, so it could not send three blanks.
+
+Still in the sandbox: location 44944 (`ZZTESTLOC261216000077`) with its Address records, and its
+copy in the offline file.
+
+Not tested: `OpenLink` (calls and emails) on an iPad, refusal to delete an office location, and
+saves under the FieldTech account.

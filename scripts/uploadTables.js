@@ -4,6 +4,8 @@
 // office's values over them). Regenerate both scripts if this changes.
 // -----------------------------------------------------------------------
 
+const S = require("./fmSteps");
+
 const ADDRESS_FIELDS = [
   ...["Physical", "Bill", "Ship"].flatMap((g) =>
     ["Address1", "Address2", "City", "State", "Zip"].map((f) => g + f)
@@ -27,6 +29,10 @@ const PASSES = [
       "LocationName_Number",
       "Comments",
     ],
+    // Left out when all are blank. Both files rebuild Location_Name whenever one of
+    // these is written, so writing three blanks erases the name of a location that has
+    // only a full name (confirmed in the sandbox, 2026-12-16).
+    skipWhenAllBlank: ["LocationName_Brand", "LocationName_Identifier", "LocationName_Number"],
     number: ["VisitNext"],
     date: [],
     createOnlyNumbers: ["_kf_Customer"],
@@ -110,4 +116,17 @@ const PASSES = [
   },
 ];
 
-module.exports = { PASSES, ADDRESS_FIELDS };
+// One step per text field, with the cfg.skipWhenAllBlank ones inside an If.
+function unlessAllBlank(cfg, read, step) {
+  const guarded = cfg.skipWhenAllBlank || [];
+  const rest = cfg.text.filter((f) => !guarded.includes(f)).map(step);
+  if (!guarded.length) return rest;
+  return [
+    S.ifStep(`not IsEmpty ( ${guarded.map(read).join(" & ")} )`),
+    ...guarded.map(step),
+    S.endIf(),
+    ...rest,
+  ];
+}
+
+module.exports = { PASSES, ADDRESS_FIELDS, unlessAllBlank };

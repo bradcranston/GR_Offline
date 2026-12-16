@@ -16,7 +16,7 @@
 
 const S = require("./fmSteps");
 const write = require("./writeScripts");
-const { PASSES } = require("./uploadTables");
+const { PASSES, unlessAllBlank } = require("./uploadTables");
 
 const value = (f) => `JSONGetElement ( $office ; "${f}" )`;
 
@@ -33,7 +33,8 @@ function apply(cfg) {
     S.setVar("$error", `"That record is no longer on this iPad."`),
     S.elseStep(),
     S.ifStep(`$choice = "office"`),
-    ...[...cfg.text, ...(cfg.finish ? cfg.finish.text : [])].map((f) => set(f, value(f))),
+    ...unlessAllBlank(cfg, value, (f) => set(f, value(f))),
+    ...(cfg.finish ? cfg.finish.text : []).map((f) => set(f, value(f))),
     ...[...cfg.number, ...(cfg.finish ? cfg.finish.flags : [])].map((f) => set(f, value(f))),
     ...cfg.date.map((f) =>
       set(

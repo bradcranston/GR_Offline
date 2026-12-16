@@ -36,7 +36,7 @@ const S = require("./fmSteps");
 const HOST = "https://gr.cranstonhost.com/fmi/odata/v4/";
 const WEBVIEWER = "web";
 
-const { PASSES } = require("./uploadTables");
+const { PASSES, unlessAllBlank } = require("./uploadTables");
 const { httpCall } = require("./odataCall");
 
 const OK = `IsEmpty ( $err ) and not $skip`;
@@ -236,8 +236,10 @@ function pass(cfg) {
     ),
     S.endIf(),
     S.comment("Text is sent even when empty, so clearing a note propagates."),
-    ...cfg.text.map((f) =>
-      S.setVar("$body", `JSONSetElement ( $body ; [ "${f}" ; ${T}::${f} ; JSONString ] )`)
+    ...unlessAllBlank(
+      cfg,
+      (f) => `${T}::${f}`,
+      (f) => S.setVar("$body", `JSONSetElement ( $body ; [ "${f}" ; ${T}::${f} ; JSONString ] )`)
     ),
     S.comment("Empty numbers are omitted: 0 would be a wrong measurement, not a blank one."),
     S.comment("GetAsNumber: a number field can hold typed text (\"23 1/2\"), which the"),
