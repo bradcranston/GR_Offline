@@ -88,7 +88,7 @@ function getLocationList() {
     S.comment("returns this same sum, so the badge doesn't jump between the two."),
     S.setVar(
       "$pendingCount",
-      `Max ( 0 ; GetAsNumber ( ExecuteSQL ( "select count(*) from \\"CUSTOMER_EQUIPMENT\\" where \\"f_pendingSync\\" = 1" ; "" ; "" ) ) ) + Max ( 0 ; GetAsNumber ( ExecuteSQL ( "select count(*) from \\"Locations\\" where \\"f_pendingSync\\" = 1" ; "" ; "" ) ) )`
+      S.pendingCount()
     ),
     S.setVar(
       "$customers",

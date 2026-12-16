@@ -60,7 +60,8 @@
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[False]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$skip</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[False]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$isConflict</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$serverKey</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$recordID</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$resendErr</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$serverModified</Name></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>Layout is set every iteration: a location create switches to</Text></Step>
@@ -75,9 +76,10 @@
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Locations::z_syncAction]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$action</Name></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------LOCATIONS: FIND THE SERVER'S KEY---------- #</Text></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>The device knows a row by __ID; OData addresses it by the server's</Text></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>numeric key. The same GET returns zzModifiedTimestamp for the conflict check.</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------LOCATIONS: FIND THE SERVER'S RECORD---------- #</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>The device knows a row by __ID; OData addresses it by FileMaker's internal</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>record id, which is not __kp_*: using the key updates another record.</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>The same GET returns zzModifiedTimestamp for the conflict check.</Text></Step>
 <Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and not $skip and $action ≠ "create"]]></Calculation></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "Locations?$filter=__ID eq '" & Locations::__ID & "'&$select=__kp_Location,zzModifiedTimestamp"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X GET
@@ -99,22 +101,21 @@
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err )]]></Calculation></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONGetElement ( $response ; "value[0]__kp_Location" )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$serverKey</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSON.Types.GetTimestampFromISO ( $response ; "value[0]zzModifiedTimestamp" )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$serverModified</Name></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $serverKey ) or $serverKey = "?"]]></Calculation></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$serverKey</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( [ u = JSONGetElement ( $response ; "value[0]['@odata.id']" ) ; p = Position ( u ; "(" ; Length ( u ) ; -1 ) ] ; If ( p > 0 and Right ( u ; 1 ) = ")" ; Filter ( Middle ( u ; p + 1 ; 99 ) ; "0123456789" ) ; "" ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$recordID</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( v = JSONGetElement ( $response ; "value[0]zzModifiedTimestamp" ) ; If ( PatternCount ( v ; "T" ) = 1 and Length ( v ) ≥ 19 ; Timestamp ( Date ( GetAsNumber ( Middle ( v ; 6 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 9 ; 2 ) ) ; GetAsNumber ( Left ( v ; 4 ) ) ) ; Time ( GetAsNumber ( Middle ( v ; 12 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 15 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 18 ; 2 ) ) ) ) ; "" ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$serverModified</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( JSONGetElement ( $response ; "value[1]" ) )]]></Calculation></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>Guessing could change or delete the wrong one.</Text></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["More than one office record has this ID. Nothing was sent -- tell the office."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( JSONGetElement ( $response ; "value[0]" ) )]]></Calculation></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $recordID )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["The server did not say where this record is. Nothing was sent."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["This record no longer exists on the server."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------LOCATIONS: CONFLICT CHECK---------- #</Text></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>z_serverModTimestamp is the server's timestamp as of download. If it has</Text></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>moved, the office edited this row too. Leave both versions alone and say so.</Text></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and not $skip and $action = "update" and not IsEmpty ( $serverModified ) and $serverModified ≠ "?" and not IsEmpty ( Locations::z_serverModTimestamp ) and $serverModified ≠ Locations::z_serverModTimestamp]]></Calculation></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[True]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$isConflict</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Changed in the office since this device downloaded it. Not uploaded."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $conflicts ; "[" & ValueCount ( JSONListKeys ( $conflicts ; "" ) ) & "]" ; JSONSetElement ( "{}" ; [ "table" ; "LOCATIONS" ; JSONString ] ; [ "__ID" ; Locations::__ID ; JSONString ] ) ; JSONObject )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$conflicts</Name></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------LOCATIONS: BUILD THE BODY---------- #</Text></Step>
@@ -127,11 +128,6 @@
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $body ; [ "LocationName_Brand" ; Locations::LocationName_Brand ; JSONString ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $body ; [ "LocationName_Identifier" ; Locations::LocationName_Identifier ; JSONString ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $body ; [ "LocationName_Number" ; Locations::LocationName_Number ; JSONString ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $body ; [ "PhysicalAddress1" ; Locations::PhysicalAddress1 ; JSONString ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $body ; [ "PhysicalAddress2" ; Locations::PhysicalAddress2 ; JSONString ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $body ; [ "PhysicalCity" ; Locations::PhysicalCity ; JSONString ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $body ; [ "PhysicalState" ; Locations::PhysicalState ; JSONString ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $body ; [ "PhysicalZip" ; Locations::PhysicalZip ; JSONString ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $body ; [ "Comments" ; Locations::Comments ; JSONString ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>Empty numbers are omitted: 0 would be a wrong measurement, not a blank one.</Text></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>GetAsNumber: a number field can hold typed text ("23 1/2"), which the</Text></Step>
@@ -141,6 +137,38 @@
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>Only a real date: a date field holding anything else formatted as</Text></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>"?-0-0" and the server refused the whole row (400, iPad 2026-10-15).</Text></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( "{}" ; [ "NoName" ; GetAsBoolean ( Locations::NoName ) ; JSONNumber ] ; [ "NoNumber" ; GetAsBoolean ( Locations::NoNumber ) ; JSONNumber ] ; [ "PhysicalAddress1" ; Locations::PhysicalAddress1 ; JSONString ] ; [ "PhysicalAddress2" ; Locations::PhysicalAddress2 ; JSONString ] ; [ "PhysicalCity" ; Locations::PhysicalCity ; JSONString ] ; [ "PhysicalState" ; Locations::PhysicalState ; JSONString ] ; [ "PhysicalZip" ; Locations::PhysicalZip ; JSONString ] ; [ "BillAddress1" ; Locations::BillAddress1 ; JSONString ] ; [ "BillAddress2" ; Locations::BillAddress2 ; JSONString ] ; [ "BillCity" ; Locations::BillCity ; JSONString ] ; [ "BillState" ; Locations::BillState ; JSONString ] ; [ "BillZip" ; Locations::BillZip ; JSONString ] ; [ "ShipAddress1" ; Locations::ShipAddress1 ; JSONString ] ; [ "ShipAddress2" ; Locations::ShipAddress2 ; JSONString ] ; [ "ShipCity" ; Locations::ShipCity ; JSONString ] ; [ "ShipState" ; Locations::ShipState ; JSONString ] ; [ "ShipZip" ; Locations::ShipZip ; JSONString ] ; [ "BillLocationName" ; Locations::BillLocationName ; JSONString ] ; [ "ShipLocationName" ; Locations::ShipLocationName ; JSONString ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$extra</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------LOCATIONS: CONFLICT CHECK---------- #</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>z_serverModTimestamp is the server's timestamp as of download. If it has</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>moved, the office edited this row too. Send nothing; fetch the office's</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>values so the tech can compare the two and choose (ResolveConflict).</Text></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and not $skip and $action = "update" and not IsEmpty ( $serverModified ) and not IsEmpty ( Locations::z_serverModTimestamp ) and GetAsNumber ( $serverModified ) ≠ GetAsNumber ( Locations::z_serverModTimestamp )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "Locations?$filter=__ID eq '" & Locations::__ID & "'&$select=__ID,zzModifiedTimestamp,LocationName_Brand,LocationName_Identifier,LocationName_Number,Comments,VisitNext,NoName,NoNumber,PhysicalAddress1,PhysicalAddress2,PhysicalCity,PhysicalState,PhysicalZip,BillAddress1,BillAddress2,BillCity,BillState,BillZip,ShipAddress1,ShipAddress2,ShipCity,ShipState,ShipZip,BillLocationName,ShipLocationName"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X GET
+--H \"Accept: application/json\"
+--H \"OData-Version: 4.0\"
+--H \"Authorization: Basic " & _ODataAuth ( ) & "\"
+--location
+--dump-header $headerResponse
+"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$curl</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$headerResponse</Name></Step>
+<Step enable="True" id="160" name="Insert from URL"><NoInteract state="True"/><DontEncodeURL state="False"/><SelectAll state="True"/><DisableStepCollapsed state="False"/><VerifySSLCertificates state="False"/><CURLOptions><Calculation><![CDATA[$curl]]></Calculation></CURLOptions><Calculation><![CDATA[$url]]></Calculation><Text/><Field>$response</Field></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Get ( LastError )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$netError</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( p = Position ( $headerResponse ; "HTTP/" ; Length ( $headerResponse ) ; -1 ) ; GetAsNumber ( Middle ( $headerResponse ; Position ( $headerResponse ; " " ; p ; 1 ) + 1 ; 3 ) ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$status</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$netError ≠ 0]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Could not read the office's version: could not reach the server (error " & $netError & ")."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$status < 200 or $status > 299]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Could not read the office's version: server said " & $status & Case ( not IsEmpty ( JSONGetElement ( $response ; "error.message" ) ) and JSONGetElement ( $response ; "error.message" ) ≠ "?" ; " -- " & JSONGetElement ( $response ; "error.message" ) ; "" ) & "."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[True]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$isConflict</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Changed in the office since this device downloaded it. Not uploaded."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $conflicts ; "[" & ValueCount ( JSONListKeys ( $conflicts ; "" ) ) & "]" ; JSONSetElement ( "{}" ; [ "table" ; "LOCATIONS" ; JSONString ] ; [ "__ID" ; Locations::__ID ; JSONString ] ; [ "label" ; Locations::Location_Name ; JSONString ] ; [ "officeModified" ; JSONGetElement ( $response ; "value[0]zzModifiedTimestamp" ) ; JSONString ] ; [ "device" ; Left ( $body ; Length ( $body ) - 1 ) & "," & Middle ( $extra ; 2 ; Length ( $extra ) ) ; JSONObject ] ; [ "office" ; JSONGetElement ( $response ; "value[0]" ) ; JSONObject ] ) ; JSONObject )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$conflicts</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------LOCATIONS: SEND---------- #</Text></Step>
@@ -168,7 +196,7 @@
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and not $skip and $action = "update"]]></Calculation></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "Locations(" & $serverKey & ")"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "Locations(" & $recordID & ")"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X PATCH
 --H \"Accept: application/json\"
 --H \"OData-Version: 4.0\"
@@ -201,12 +229,92 @@
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[$newKey]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::__kp_Location"]]></Calculation></TargetName></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( JSONGetElement ( $response ; "zzModifiedTimestamp" ) ) and JSONGetElement ( $response ; "zzModifiedTimestamp" ) ≠ "?"]]></Calculation></Step>
-<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSON.Types.GetTimestampFromISO ( $response ; "zzModifiedTimestamp" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::z_serverModTimestamp"]]></Calculation></TargetName></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------LOCATIONS: LET THE OFFICE FINISH IT---------- #</Text></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( "{}" ; "scriptParameterValue" ; JSONSetElement ( $extra ; "__ID" ; Locations::__ID ; JSONString ) ; JSONString )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "Script.Save Field Location"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X POST
+--H \"Accept: application/json\"
+--H \"OData-Version: 4.0\"
+--H \"Content-Type: application/json\"
+--H \"Authorization: Basic " & _ODataAuth ( ) & "\"
+--data @$body
+--location
+--dump-header $headerResponse
+"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$curl</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$headerResponse</Name></Step>
+<Step enable="True" id="160" name="Insert from URL"><NoInteract state="True"/><DontEncodeURL state="False"/><SelectAll state="True"/><DisableStepCollapsed state="False"/><VerifySSLCertificates state="False"/><CURLOptions><Calculation><![CDATA[$curl]]></Calculation></CURLOptions><Calculation><![CDATA[$url]]></Calculation><Text/><Field>$response</Field></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Get ( LastError )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$netError</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( p = Position ( $headerResponse ; "HTTP/" ; Length ( $headerResponse ) ; -1 ) ; GetAsNumber ( Middle ( $headerResponse ; Position ( $headerResponse ; " " ; p ; 1 ) + 1 ; 3 ) ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$status</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$netError ≠ 0]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Saved, but the office could not finish it: could not reach the server (error " & $netError & ")."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$status < 200 or $status > 299]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Saved, but the office could not finish it: server said " & $status & Case ( not IsEmpty ( JSONGetElement ( $response ; "error.message" ) ) and JSONGetElement ( $response ; "error.message" ) ≠ "?" ; " -- " & JSONGetElement ( $response ; "error.message" ) ; "" ) & "." & If ( $status = 400 ; " Sent: " & Left ( $body ; 800 ) ; "" )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[0]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::f_pendingSync"]]></Calculation></TargetName></Step>
-<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[""]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::z_syncAction"]]></Calculation></TargetName></Step>
-<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[""]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::z_syncError"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONGetElement ( $response ; "scriptResult.resultParameter" )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$done</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[JSONGetElement ( $done ; "ok" ) ≠ 1]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Saved, but the office could not finish it: " & Let ( m = JSONGetElement ( $done ; "error" ) ; If ( IsEmpty ( m ) or Left ( m ; 1 ) = "?" ; "no answer." ; m ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.NoName" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::NoName"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.NoNumber" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::NoNumber"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.PhysicalAddress1" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::PhysicalAddress1"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.PhysicalAddress2" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::PhysicalAddress2"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.PhysicalCity" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::PhysicalCity"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.PhysicalState" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::PhysicalState"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.PhysicalZip" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::PhysicalZip"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.BillAddress1" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::BillAddress1"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.BillAddress2" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::BillAddress2"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.BillCity" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::BillCity"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.BillState" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::BillState"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.BillZip" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::BillZip"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.ShipAddress1" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::ShipAddress1"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.ShipAddress2" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::ShipAddress2"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.ShipCity" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::ShipCity"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.ShipState" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::ShipState"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.ShipZip" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::ShipZip"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.BillLocationName" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::BillLocationName"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $done ; "location.ShipLocationName" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::ShipLocationName"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$err]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$resendErr</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>Remember the server's timestamp for this upload. Without it the next edit</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>to this row would look like a conflict with our own change. If the reply</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>doesn't carry it, read it back; blank (no check) if even that fails.</Text></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( v = JSONGetElement ( $response ; "zzModifiedTimestamp" ) ; If ( PatternCount ( v ; "T" ) = 1 and Length ( v ) ≥ 19 ; Timestamp ( Date ( GetAsNumber ( Middle ( v ; 6 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 9 ; 2 ) ) ; GetAsNumber ( Left ( v ; 4 ) ) ) ; Time ( GetAsNumber ( Middle ( v ; 12 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 15 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 18 ; 2 ) ) ) ) ; "" ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$newStamp</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $newStamp )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "Locations?$filter=__ID eq '" & Locations::__ID & "'&$select=zzModifiedTimestamp"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X GET
+--H \"Accept: application/json\"
+--H \"OData-Version: 4.0\"
+--H \"Authorization: Basic " & _ODataAuth ( ) & "\"
+--location
+--dump-header $headerResponse
+"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$curl</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$headerResponse</Name></Step>
+<Step enable="True" id="160" name="Insert from URL"><NoInteract state="True"/><DontEncodeURL state="False"/><SelectAll state="True"/><DisableStepCollapsed state="False"/><VerifySSLCertificates state="False"/><CURLOptions><Calculation><![CDATA[$curl]]></Calculation></CURLOptions><Calculation><![CDATA[$url]]></Calculation><Text/><Field>$response</Field></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Get ( LastError )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$netError</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( p = Position ( $headerResponse ; "HTTP/" ; Length ( $headerResponse ) ; -1 ) ; GetAsNumber ( Middle ( $headerResponse ; Position ( $headerResponse ; " " ; p ; 1 ) + 1 ; 3 ) ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$status</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$netError ≠ 0]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Read back failed: could not reach the server (error " & $netError & ")."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$status < 200 or $status > 299]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Read back failed: server said " & $status & Case ( not IsEmpty ( JSONGetElement ( $response ; "error.message" ) ) and JSONGetElement ( $response ; "error.message" ) ≠ "?" ; " -- " & JSONGetElement ( $response ; "error.message" ) ; "" ) & "."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( v = JSONGetElement ( $response ; "value[0]zzModifiedTimestamp" ) ; If ( PatternCount ( v ; "T" ) = 1 and Length ( v ) ≥ 19 ; Timestamp ( Date ( GetAsNumber ( Middle ( v ; 6 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 9 ; 2 ) ) ; GetAsNumber ( Left ( v ; 4 ) ) ) ; Time ( GetAsNumber ( Middle ( v ; 12 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 15 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 18 ; 2 ) ) ) ) ; "" ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$newStamp</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[$newStamp]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::z_serverModTimestamp"]]></Calculation></TargetName></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>If only the later part failed the row is on the server: stay queued as an</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>update, so a retry can never create it twice.</Text></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[If ( IsEmpty ( $resendErr ) ; 0 ; 1 )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::f_pendingSync"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[If ( IsEmpty ( $resendErr ) ; "" ; "update" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::z_syncAction"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[$resendErr]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::z_syncError"]]></Calculation></TargetName></Step>
 <Step enable="True" id="75" name="Commit Records/Requests"><NoInteract state="True"/><Option state="False"/><ESSForceCommit state="False"/><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>A location created in the field had a negative local key. Its equipment</Text></Step>
@@ -227,7 +335,13 @@
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="73" name="End Loop"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $resendErr )]]></Calculation></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$uploaded + 1]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$uploaded</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$failed + 1]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$failed</Name></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>Say why -- the count alone left the tech (and us) guessing.</Text></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $failures ; "[" & ValueCount ( JSONListKeys ( $failures ; "" ) ) & "]" ; JSONSetElement ( "{}" ; [ "table" ; "LOCATIONS" ; JSONString ] ; [ "__ID" ; Locations::__ID ; JSONString ] ; [ "label" ; Locations::Location_Name ; JSONString ] ; [ "error" ; $resendErr ; JSONString ] ) ; JSONObject )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$failures</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[$err]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::z_syncError"]]></Calculation></TargetName></Step>
 <Step enable="True" id="75" name="Commit Records/Requests"><NoInteract state="True"/><Option state="False"/><ESSForceCommit state="False"/><DisableStepCollapsed state="False"/></Step>
@@ -250,7 +364,8 @@
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[False]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$skip</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[False]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$isConflict</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$serverKey</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$recordID</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$resendErr</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$serverModified</Name></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>Layout is set every iteration: a location create switches to</Text></Step>
@@ -271,9 +386,10 @@
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Its location hasn't been uploaded yet -- it will go on the next upload."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------EQUIPMENT: FIND THE SERVER'S KEY---------- #</Text></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>The device knows a row by __ID; OData addresses it by the server's</Text></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>numeric key. The same GET returns zzModifiedTimestamp for the conflict check.</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------EQUIPMENT: FIND THE SERVER'S RECORD---------- #</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>The device knows a row by __ID; OData addresses it by FileMaker's internal</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>record id, which is not __kp_*: using the key updates another record.</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>The same GET returns zzModifiedTimestamp for the conflict check.</Text></Step>
 <Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and not $skip and $action ≠ "create"]]></Calculation></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "CUSTOMER_EQUIPMENT?$filter=__ID eq '" & CUSTOMER_EQUIPMENT::__ID & "'&$select=__kp_CustomerEquipment,zzModifiedTimestamp"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X GET
@@ -295,10 +411,17 @@
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err )]]></Calculation></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONGetElement ( $response ; "value[0]__kp_CustomerEquipment" )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$serverKey</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSON.Types.GetTimestampFromISO ( $response ; "value[0]zzModifiedTimestamp" )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$serverModified</Name></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $serverKey ) or $serverKey = "?"]]></Calculation></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$serverKey</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( [ u = JSONGetElement ( $response ; "value[0]['@odata.id']" ) ; p = Position ( u ; "(" ; Length ( u ) ; -1 ) ] ; If ( p > 0 and Right ( u ; 1 ) = ")" ; Filter ( Middle ( u ; p + 1 ; 99 ) ; "0123456789" ) ; "" ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$recordID</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( v = JSONGetElement ( $response ; "value[0]zzModifiedTimestamp" ) ; If ( PatternCount ( v ; "T" ) = 1 and Length ( v ) ≥ 19 ; Timestamp ( Date ( GetAsNumber ( Middle ( v ; 6 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 9 ; 2 ) ) ; GetAsNumber ( Left ( v ; 4 ) ) ) ; Time ( GetAsNumber ( Middle ( v ; 12 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 15 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 18 ; 2 ) ) ) ) ; "" ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$serverModified</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( JSONGetElement ( $response ; "value[1]" ) )]]></Calculation></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>Guessing could change or delete the wrong one.</Text></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["More than one office record has this ID. Nothing was sent -- tell the office."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( JSONGetElement ( $response ; "value[0]" ) )]]></Calculation></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $recordID )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["The server did not say where this record is. Nothing was sent."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$action = "delete"]]></Calculation></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>Already gone on the server. The local tombstone can go too.</Text></Step>
 <Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
@@ -307,14 +430,6 @@
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------EQUIPMENT: CONFLICT CHECK---------- #</Text></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>z_serverModTimestamp is the server's timestamp as of download. If it has</Text></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>moved, the office edited this row too. Leave both versions alone and say so.</Text></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and not $skip and $action = "update" and not IsEmpty ( $serverModified ) and $serverModified ≠ "?" and not IsEmpty ( CUSTOMER_EQUIPMENT::z_serverModTimestamp ) and $serverModified ≠ CUSTOMER_EQUIPMENT::z_serverModTimestamp]]></Calculation></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[True]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$isConflict</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Changed in the office since this device downloaded it. Not uploaded."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $conflicts ; "[" & ValueCount ( JSONListKeys ( $conflicts ; "" ) ) & "]" ; JSONSetElement ( "{}" ; [ "table" ; "EQUIPMENT" ; JSONString ] ; [ "__ID" ; CUSTOMER_EQUIPMENT::__ID ; JSONString ] ) ; JSONObject )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$conflicts</Name></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------EQUIPMENT: BUILD THE BODY---------- #</Text></Step>
@@ -371,6 +486,37 @@
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------EQUIPMENT: CONFLICT CHECK---------- #</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>z_serverModTimestamp is the server's timestamp as of download. If it has</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>moved, the office edited this row too. Send nothing; fetch the office's</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>values so the tech can compare the two and choose (ResolveConflict).</Text></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and not $skip and $action = "update" and not IsEmpty ( $serverModified ) and not IsEmpty ( CUSTOMER_EQUIPMENT::z_serverModTimestamp ) and GetAsNumber ( $serverModified ) ≠ GetAsNumber ( CUSTOMER_EQUIPMENT::z_serverModTimestamp )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "CUSTOMER_EQUIPMENT?$filter=__ID eq '" & CUSTOMER_EQUIPMENT::__ID & "'&$select=__ID,zzModifiedTimestamp,ProductType,Manufacturer,Refrigerator_Type,Equipment_Location_Description,Gasket_Profile,Door,DoorOption,InvertedProfile,NoMagnet,Item_Note,Label_Number,Height,Width,Qty,gasketLinearSub_Ft,Custom_Price,f_backerRodNeeded,f_fillerNeeded,f_substitutePart,Date_Gasket_Installed"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X GET
+--H \"Accept: application/json\"
+--H \"OData-Version: 4.0\"
+--H \"Authorization: Basic " & _ODataAuth ( ) & "\"
+--location
+--dump-header $headerResponse
+"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$curl</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$headerResponse</Name></Step>
+<Step enable="True" id="160" name="Insert from URL"><NoInteract state="True"/><DontEncodeURL state="False"/><SelectAll state="True"/><DisableStepCollapsed state="False"/><VerifySSLCertificates state="False"/><CURLOptions><Calculation><![CDATA[$curl]]></Calculation></CURLOptions><Calculation><![CDATA[$url]]></Calculation><Text/><Field>$response</Field></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Get ( LastError )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$netError</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( p = Position ( $headerResponse ; "HTTP/" ; Length ( $headerResponse ) ; -1 ) ; GetAsNumber ( Middle ( $headerResponse ; Position ( $headerResponse ; " " ; p ; 1 ) + 1 ; 3 ) ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$status</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$netError ≠ 0]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Could not read the office's version: could not reach the server (error " & $netError & ")."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$status < 200 or $status > 299]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Could not read the office's version: server said " & $status & Case ( not IsEmpty ( JSONGetElement ( $response ; "error.message" ) ) and JSONGetElement ( $response ; "error.message" ) ≠ "?" ; " -- " & JSONGetElement ( $response ; "error.message" ) ; "" ) & "."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[True]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$isConflict</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Changed in the office since this device downloaded it. Not uploaded."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $conflicts ; "[" & ValueCount ( JSONListKeys ( $conflicts ; "" ) ) & "]" ; JSONSetElement ( "{}" ; [ "table" ; "EQUIPMENT" ; JSONString ] ; [ "__ID" ; CUSTOMER_EQUIPMENT::__ID ; JSONString ] ; [ "label" ; CUSTOMER_EQUIPMENT::Label_Number ; JSONString ] ; [ "officeModified" ; JSONGetElement ( $response ; "value[0]zzModifiedTimestamp" ) ; JSONString ] ; [ "device" ; $body ; JSONObject ] ; [ "office" ; JSONGetElement ( $response ; "value[0]" ) ; JSONObject ] ) ; JSONObject )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$conflicts</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------EQUIPMENT: SEND---------- #</Text></Step>
 <Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and not $skip and $action = "create"]]></Calculation></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "CUSTOMER_EQUIPMENT"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
@@ -396,7 +542,7 @@
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and not $skip and $action = "update"]]></Calculation></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "CUSTOMER_EQUIPMENT(" & $serverKey & ")"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "CUSTOMER_EQUIPMENT(" & $recordID & ")"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X PATCH
 --H \"Accept: application/json\"
 --H \"OData-Version: 4.0\"
@@ -418,8 +564,8 @@
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and not $skip and $action = "delete" and not IsEmpty ( $serverKey )]]></Calculation></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "CUSTOMER_EQUIPMENT(" & $serverKey & ")"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and not $skip and $action = "delete" and not IsEmpty ( $recordID )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "CUSTOMER_EQUIPMENT(" & $recordID & ")"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X DELETE
 --H \"Accept: application/json\"
 --H \"OData-Version: 4.0\"
@@ -431,7 +577,7 @@
 <Step enable="True" id="160" name="Insert from URL"><NoInteract state="True"/><DontEncodeURL state="False"/><SelectAll state="True"/><DisableStepCollapsed state="False"/><VerifySSLCertificates state="False"/><CURLOptions><Calculation><![CDATA[$curl]]></Calculation></CURLOptions><Calculation><![CDATA[$url]]></Calculation><Text/><Field>$response</Field></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Get ( LastError )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$netError</Name></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( p = Position ( $headerResponse ; "HTTP/" ; Length ( $headerResponse ) ; -1 ) ; GetAsNumber ( Middle ( $headerResponse ; Position ( $headerResponse ; " " ; p ; 1 ) + 1 ; 3 ) ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$status</Name></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$netError ≠ 0]]></Calculation></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$netError ≠ 0 and not ( $netError = 10 and $status ≥ 200 and $status ≤ 299 )]]></Calculation></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Delete failed: could not reach the server (error " & $netError & ")."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
 <Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$status < 200 or $status > 299]]></Calculation></Step>
@@ -454,15 +600,157 @@
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[$newKey]]></Calculation></Result><TargetName><Calculation><![CDATA["CUSTOMER_EQUIPMENT::__kp_CustomerEquipment"]]></Calculation></TargetName></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( JSONGetElement ( $response ; "zzModifiedTimestamp" ) ) and JSONGetElement ( $response ; "zzModifiedTimestamp" ) ≠ "?"]]></Calculation></Step>
-<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSON.Types.GetTimestampFromISO ( $response ; "zzModifiedTimestamp" )]]></Calculation></Result><TargetName><Calculation><![CDATA["CUSTOMER_EQUIPMENT::z_serverModTimestamp"]]></Calculation></TargetName></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------EQUIPMENT: SEND AGAIN WHAT THE SERVER RECALCULATES---------- #</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>The server resets these when the fields they depend on arrive, even in the</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>same request. Sent by themselves, the tech's values are what stay.</Text></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$action = "create" and ( ( not IsEmpty ( CUSTOMER_EQUIPMENT::Door ) ) or ( not IsEmpty ( CUSTOMER_EQUIPMENT::DoorOption ) or not IsEmpty ( CUSTOMER_EQUIPMENT::Door ) ) or ( GetAsBoolean ( CUSTOMER_EQUIPMENT::f_substitutePart ) and not IsEmpty ( GetAsNumber ( CUSTOMER_EQUIPMENT::gasketLinearSub_Ft ) ) ) )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( [ u = JSONGetElement ( $response ; "['@odata.id']" ) ; p = Position ( u ; "(" ; Length ( u ) ; -1 ) ] ; If ( p > 0 and Right ( u ; 1 ) = ")" ; Filter ( Middle ( u ; p + 1 ; 99 ) ; "0123456789" ) ; "" ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$recordID</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $recordID )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "CUSTOMER_EQUIPMENT?$filter=__ID eq '" & CUSTOMER_EQUIPMENT::__ID & "'&$select=__kp_CustomerEquipment"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X GET
+--H \"Accept: application/json\"
+--H \"OData-Version: 4.0\"
+--H \"Authorization: Basic " & _ODataAuth ( ) & "\"
+--location
+--dump-header $headerResponse
+"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$curl</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$headerResponse</Name></Step>
+<Step enable="True" id="160" name="Insert from URL"><NoInteract state="True"/><DontEncodeURL state="False"/><SelectAll state="True"/><DisableStepCollapsed state="False"/><VerifySSLCertificates state="False"/><CURLOptions><Calculation><![CDATA[$curl]]></Calculation></CURLOptions><Calculation><![CDATA[$url]]></Calculation><Text/><Field>$response</Field></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Get ( LastError )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$netError</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( p = Position ( $headerResponse ; "HTTP/" ; Length ( $headerResponse ) ; -1 ) ; GetAsNumber ( Middle ( $headerResponse ; Position ( $headerResponse ; " " ; p ; 1 ) + 1 ; 3 ) ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$status</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$netError ≠ 0]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Saved, but not completely: could not reach the server (error " & $netError & ")."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$status < 200 or $status > 299]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Saved, but not completely: server said " & $status & Case ( not IsEmpty ( JSONGetElement ( $response ; "error.message" ) ) and JSONGetElement ( $response ; "error.message" ) ≠ "?" ; " -- " & JSONGetElement ( $response ; "error.message" ) ; "" ) & "."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[0]]></Calculation></Result><TargetName><Calculation><![CDATA["CUSTOMER_EQUIPMENT::f_pendingSync"]]></Calculation></TargetName></Step>
-<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[""]]></Calculation></Result><TargetName><Calculation><![CDATA["CUSTOMER_EQUIPMENT::z_syncAction"]]></Calculation></TargetName></Step>
-<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[""]]></Calculation></Result><TargetName><Calculation><![CDATA["CUSTOMER_EQUIPMENT::z_syncError"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and IsEmpty ( JSONGetElement ( $response ; "value[1]" ) )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( [ u = JSONGetElement ( $response ; "value[0]['@odata.id']" ) ; p = Position ( u ; "(" ; Length ( u ) ; -1 ) ] ; If ( p > 0 and Right ( u ; 1 ) = ")" ; Filter ( Middle ( u ; p + 1 ; 99 ) ; "0123456789" ) ; "" ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$recordID</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and IsEmpty ( $recordID )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Saved, but not completely: the server did not say where the record is."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and ( not IsEmpty ( CUSTOMER_EQUIPMENT::Door ) )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( "{}" ; [ "Door" ; CUSTOMER_EQUIPMENT::Door ; JSONString ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "CUSTOMER_EQUIPMENT(" & $recordID & ")"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X PATCH
+--H \"Accept: application/json\"
+--H \"OData-Version: 4.0\"
+--H \"Content-Type: application/json\"
+--H \"Authorization: Basic " & _ODataAuth ( ) & "\"
+--data @$body
+--location
+--dump-header $headerResponse
+"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$curl</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$headerResponse</Name></Step>
+<Step enable="True" id="160" name="Insert from URL"><NoInteract state="True"/><DontEncodeURL state="False"/><SelectAll state="True"/><DisableStepCollapsed state="False"/><VerifySSLCertificates state="False"/><CURLOptions><Calculation><![CDATA[$curl]]></Calculation></CURLOptions><Calculation><![CDATA[$url]]></Calculation><Text/><Field>$response</Field></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Get ( LastError )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$netError</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( p = Position ( $headerResponse ; "HTTP/" ; Length ( $headerResponse ) ; -1 ) ; GetAsNumber ( Middle ( $headerResponse ; Position ( $headerResponse ; " " ; p ; 1 ) + 1 ; 3 ) ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$status</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$netError ≠ 0]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Saved, but the door type was not: could not reach the server (error " & $netError & ")."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$status < 200 or $status > 299]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Saved, but the door type was not: server said " & $status & Case ( not IsEmpty ( JSONGetElement ( $response ; "error.message" ) ) and JSONGetElement ( $response ; "error.message" ) ≠ "?" ; " -- " & JSONGetElement ( $response ; "error.message" ) ; "" ) & "." & If ( $status = 400 ; " Sent: " & Left ( $body ; 800 ) ; "" )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and ( not IsEmpty ( CUSTOMER_EQUIPMENT::DoorOption ) or not IsEmpty ( CUSTOMER_EQUIPMENT::Door ) )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( "{}" ; [ "DoorOption" ; CUSTOMER_EQUIPMENT::DoorOption ; JSONString ] ; [ "NoMagnet" ; CUSTOMER_EQUIPMENT::NoMagnet ; JSONString ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "CUSTOMER_EQUIPMENT(" & $recordID & ")"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X PATCH
+--H \"Accept: application/json\"
+--H \"OData-Version: 4.0\"
+--H \"Content-Type: application/json\"
+--H \"Authorization: Basic " & _ODataAuth ( ) & "\"
+--data @$body
+--location
+--dump-header $headerResponse
+"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$curl</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$headerResponse</Name></Step>
+<Step enable="True" id="160" name="Insert from URL"><NoInteract state="True"/><DontEncodeURL state="False"/><SelectAll state="True"/><DisableStepCollapsed state="False"/><VerifySSLCertificates state="False"/><CURLOptions><Calculation><![CDATA[$curl]]></Calculation></CURLOptions><Calculation><![CDATA[$url]]></Calculation><Text/><Field>$response</Field></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Get ( LastError )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$netError</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( p = Position ( $headerResponse ; "HTTP/" ; Length ( $headerResponse ) ; -1 ) ; GetAsNumber ( Middle ( $headerResponse ; Position ( $headerResponse ; " " ; p ; 1 ) + 1 ; 3 ) ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$status</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$netError ≠ 0]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Saved, but the door sides were not: could not reach the server (error " & $netError & ")."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$status < 200 or $status > 299]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Saved, but the door sides were not: server said " & $status & Case ( not IsEmpty ( JSONGetElement ( $response ; "error.message" ) ) and JSONGetElement ( $response ; "error.message" ) ≠ "?" ; " -- " & JSONGetElement ( $response ; "error.message" ) ; "" ) & "." & If ( $status = 400 ; " Sent: " & Left ( $body ; 800 ) ; "" )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err ) and ( GetAsBoolean ( CUSTOMER_EQUIPMENT::f_substitutePart ) and not IsEmpty ( GetAsNumber ( CUSTOMER_EQUIPMENT::gasketLinearSub_Ft ) ) )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( "{}" ; [ "gasketLinearSub_Ft" ; GetAsNumber ( CUSTOMER_EQUIPMENT::gasketLinearSub_Ft ) ; JSONNumber ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$body</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "CUSTOMER_EQUIPMENT(" & $recordID & ")"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X PATCH
+--H \"Accept: application/json\"
+--H \"OData-Version: 4.0\"
+--H \"Content-Type: application/json\"
+--H \"Authorization: Basic " & _ODataAuth ( ) & "\"
+--data @$body
+--location
+--dump-header $headerResponse
+"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$curl</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$headerResponse</Name></Step>
+<Step enable="True" id="160" name="Insert from URL"><NoInteract state="True"/><DontEncodeURL state="False"/><SelectAll state="True"/><DisableStepCollapsed state="False"/><VerifySSLCertificates state="False"/><CURLOptions><Calculation><![CDATA[$curl]]></Calculation></CURLOptions><Calculation><![CDATA[$url]]></Calculation><Text/><Field>$response</Field></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Get ( LastError )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$netError</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( p = Position ( $headerResponse ; "HTTP/" ; Length ( $headerResponse ) ; -1 ) ; GetAsNumber ( Middle ( $headerResponse ; Position ( $headerResponse ; " " ; p ; 1 ) + 1 ; 3 ) ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$status</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$netError ≠ 0]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Saved, but the substitute footage was not: could not reach the server (error " & $netError & ")."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$status < 200 or $status > 299]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Saved, but the substitute footage was not: server said " & $status & Case ( not IsEmpty ( JSONGetElement ( $response ; "error.message" ) ) and JSONGetElement ( $response ; "error.message" ) ≠ "?" ; " -- " & JSONGetElement ( $response ; "error.message" ) ; "" ) & "." & If ( $status = 400 ; " Sent: " & Left ( $body ; 800 ) ; "" )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$err]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$resendErr</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>Remember the server's timestamp for this upload. Without it the next edit</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>to this row would look like a conflict with our own change. If the reply</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>doesn't carry it, read it back; blank (no check) if even that fails.</Text></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( v = JSONGetElement ( $response ; "zzModifiedTimestamp" ) ; If ( PatternCount ( v ; "T" ) = 1 and Length ( v ) ≥ 19 ; Timestamp ( Date ( GetAsNumber ( Middle ( v ; 6 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 9 ; 2 ) ) ; GetAsNumber ( Left ( v ; 4 ) ) ) ; Time ( GetAsNumber ( Middle ( v ; 12 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 15 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 18 ; 2 ) ) ) ) ; "" ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$newStamp</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $newStamp )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$base & "CUSTOMER_EQUIPMENT?$filter=__ID eq '" & CUSTOMER_EQUIPMENT::__ID & "'&$select=zzModifiedTimestamp"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$url</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["--X GET
+--H \"Accept: application/json\"
+--H \"OData-Version: 4.0\"
+--H \"Authorization: Basic " & _ODataAuth ( ) & "\"
+--location
+--dump-header $headerResponse
+"]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$curl</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[""]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$headerResponse</Name></Step>
+<Step enable="True" id="160" name="Insert from URL"><NoInteract state="True"/><DontEncodeURL state="False"/><SelectAll state="True"/><DisableStepCollapsed state="False"/><VerifySSLCertificates state="False"/><CURLOptions><Calculation><![CDATA[$curl]]></Calculation></CURLOptions><Calculation><![CDATA[$url]]></Calculation><Text/><Field>$response</Field></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Get ( LastError )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$netError</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( p = Position ( $headerResponse ; "HTTP/" ; Length ( $headerResponse ) ; -1 ) ; GetAsNumber ( Middle ( $headerResponse ; Position ( $headerResponse ; " " ; p ; 1 ) + 1 ; 3 ) ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$status</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$netError ≠ 0]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Read back failed: could not reach the server (error " & $netError & ")."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[$status < 200 or $status > 299]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA["Read back failed: server said " & $status & Case ( not IsEmpty ( JSONGetElement ( $response ; "error.message" ) ) and JSONGetElement ( $response ; "error.message" ) ≠ "?" ; " -- " & JSONGetElement ( $response ; "error.message" ) ; "" ) & "."]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$err</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $err )]]></Calculation></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( v = JSONGetElement ( $response ; "value[0]zzModifiedTimestamp" ) ; If ( PatternCount ( v ; "T" ) = 1 and Length ( v ) ≥ 19 ; Timestamp ( Date ( GetAsNumber ( Middle ( v ; 6 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 9 ; 2 ) ) ; GetAsNumber ( Left ( v ; 4 ) ) ) ; Time ( GetAsNumber ( Middle ( v ; 12 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 15 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 18 ; 2 ) ) ) ) ; "" ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$newStamp</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[$newStamp]]></Calculation></Result><TargetName><Calculation><![CDATA["CUSTOMER_EQUIPMENT::z_serverModTimestamp"]]></Calculation></TargetName></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>If only the later part failed the row is on the server: stay queued as an</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>update, so a retry can never create it twice.</Text></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[If ( IsEmpty ( $resendErr ) ; 0 ; 1 )]]></Calculation></Result><TargetName><Calculation><![CDATA["CUSTOMER_EQUIPMENT::f_pendingSync"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[If ( IsEmpty ( $resendErr ) ; "" ; "update" )]]></Calculation></Result><TargetName><Calculation><![CDATA["CUSTOMER_EQUIPMENT::z_syncAction"]]></Calculation></TargetName></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[$resendErr]]></Calculation></Result><TargetName><Calculation><![CDATA["CUSTOMER_EQUIPMENT::z_syncError"]]></Calculation></TargetName></Step>
 <Step enable="True" id="75" name="Commit Records/Requests"><NoInteract state="True"/><Option state="False"/><ESSForceCommit state="False"/><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[IsEmpty ( $resendErr )]]></Calculation></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$uploaded + 1]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$uploaded</Name></Step>
+<Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$failed + 1]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$failed</Name></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>Say why -- the count alone left the tech (and us) guessing.</Text></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( $failures ; "[" & ValueCount ( JSONListKeys ( $failures ; "" ) ) & "]" ; JSONSetElement ( "{}" ; [ "table" ; "EQUIPMENT" ; JSONString ] ; [ "__ID" ; CUSTOMER_EQUIPMENT::__ID ; JSONString ] ; [ "label" ; CUSTOMER_EQUIPMENT::Label_Number ; JSONString ] ; [ "error" ; $resendErr ; JSONString ] ) ; JSONObject )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$failures</Name></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="69" name="Else"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[$err]]></Calculation></Result><TargetName><Calculation><![CDATA["CUSTOMER_EQUIPMENT::z_syncError"]]></Calculation></TargetName></Step>
 <Step enable="True" id="75" name="Commit Records/Requests"><NoInteract state="True"/><Option state="False"/><ESSForceCommit state="False"/><DisableStepCollapsed state="False"/></Step>
@@ -474,6 +762,14 @@
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="73" name="End Loop"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------CONTACTS PASS---------- #</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>After the locations, so a new location's contacts can follow it at once.</Text></Step>
+<Step enable="True" id="1" name="Perform Script"><DisableStepCollapsed state="False"/><Calculation><![CDATA[JSONSetElement ( "{}" ; "base" ; $base ; JSONString )]]></Calculation><Script id="0" name="UploadContacts"/></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Get ( ScriptResult )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$contacts</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$uploaded + GetAsNumber ( JSONGetElement ( $contacts ; "uploaded" ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$uploaded</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[$failed + GetAsNumber ( JSONGetElement ( $contacts ; "failed" ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$failed</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Let ( [ a = $failures ; b = JSONGetElement ( $contacts ; "failures" ) ] ; Case ( IsEmpty ( b ) or Left ( b ; 1 ) ≠ "[" or b = "[]" ; a ; a = "[]" ; b ; Left ( a ; Length ( a ) - 1 ) & "," & Middle ( b ; 2 ; Length ( b ) ) ) )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$failures</Name></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------REPORT BACK---------- #</Text></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( "{}" ; [ "uploaded" ; $uploaded ; JSONNumber ] ; [ "failed" ; $failed ; JSONNumber ] ; [ "conflicts" ; $conflicts ; JSONArray ] ; [ "failures" ; $failures ; JSONArray ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$result</Name></Step>

@@ -243,12 +243,6 @@ button {
 /* ---------------------------------------------------------------- */
 /* Location detail                                                    */
 /* ---------------------------------------------------------------- */
-.location-info {
-  padding: 12px 16px;
-  background-color: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-
 .info-section {
   background-color: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -347,6 +341,13 @@ button {
 
 .section-header h2 {
   font-size: 18px;
+}
+
+.equipment-search {
+  flex: 1 1 160px;
+  width: auto;
+  min-width: 0;
+  background-color: var(--surface);
 }
 
 .equipment-list {
@@ -535,6 +536,43 @@ button {
   height: 22px;
 }
 
+.form-grid-after {
+  margin-top: 16px;
+}
+
+/* An on/off switch, like the office's Special Order button. */
+.checkbox-label .switch {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  border-radius: 14px;
+  background-color: #b4bcc2;
+  transition: background-color 0.15s;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #fff;
+  transition: transform 0.15s;
+}
+
+.checkbox-label .switch:checked {
+  background-color: var(--brand);
+}
+
+.switch:checked::after {
+  transform: translateX(18px);
+}
+
 /* Display rules set display:flex/grid; the form hides by attribute. */
 .equipment-form [hidden] {
   display: none !important;
@@ -612,6 +650,23 @@ button {
 }
 
 @media (max-width: 699px) {
+  .app-bar:not(.app-bar-detail) {
+    flex-wrap: wrap;
+  }
+
+  .app-bar:not(.app-bar-detail) h1 {
+    flex: 1 0 auto;
+  }
+
+  .section-header {
+    flex-wrap: wrap;
+  }
+
+  .equipment-search {
+    order: 3;
+    flex-basis: 100%;
+  }
+
   .form-grid {
     grid-template-columns: 1fr;
   }
@@ -689,6 +744,7 @@ button {
   margin-top: 6px;
   font-size: 12px;
   line-height: 1.35;
+  font-weight: 400;
   color: var(--text-muted);
 }
 
@@ -748,4 +804,224 @@ button {
   color: #fff;
   background-color: var(--danger);
   border-color: var(--danger);
+}
+
+/* ---------------------------------------------------------------- */
+/* New version banner, and the office/iPad comparison in a conflict   */
+/* ---------------------------------------------------------------- */
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background-color: var(--brand-light);
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.conflict-table {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.conflict-table th,
+.conflict-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.conflict-table tbody th {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.conflict-blank {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.dialog-buttons {
+  flex-wrap: wrap;
+}
+
+.dialog:has(.conflict-table) {
+  max-width: 560px;
+}
+
+/* ---------------------------------------------------------------- */
+/* Location form: opt-out buttons and the three address groups        */
+/* ---------------------------------------------------------------- */
+.btn-small {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.opt-out {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.opt-out label {
+  flex: 1;
+  min-width: 0;
+}
+
+.opt-out input {
+  width: 100%;
+}
+
+.opt-out input:disabled {
+  opacity: 0.45;
+}
+
+.opt-out-btn {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.opt-out-btn[aria-pressed="true"] {
+  background-color: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.name-preview {
+  margin: 0;
+  font-size: 14px;
+}
+
+.address-group {
+  margin: 16px 0 0;
+  padding: 4px 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.address-group legend {
+  padding: 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--brand-dark);
+}
+
+.address-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 44px;
+}
+
+.address-head .field-note {
+  margin: 0;
+}
+
+.address-group .form-grid {
+  margin-top: 8px;
+}
+
+/* ---------------------------------------------------------------- */
+/* Location detail: addresses, new-location strip, contact links      */
+/* ---------------------------------------------------------------- */
+.address-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.address-card {
+  min-width: 0;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+
+.address-card + .address-card {
+  border-left: 1px solid var(--border);
+}
+
+.address-card h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-dark);
+}
+
+.address-card p {
+  margin: 0 0 2px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.address-card .address-empty {
+  color: var(--text-muted);
+}
+
+.not-uploaded {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background-color: #fff4dc;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.contact-methods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background-color: var(--brand-light);
+  color: var(--brand-dark);
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: left;
+  cursor: pointer;
+}
+
+.contact-link-label {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.add-contact-btn {
+  margin: 0 0 14px;
+}
+
+@media (max-width: 699px) {
+  .address-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .address-card + .address-card {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
 }

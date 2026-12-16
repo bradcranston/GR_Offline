@@ -72,7 +72,8 @@ export function makeUuid() {
 // "?" from reaching the tech in the meantime. A genuine note of "?" would
 // be blanked, which is an acceptable trade against showing "?" everywhere.
 export function normalizeFmJson(value) {
-  if (value === "?") return "";
+  // "?-0-0" is the same invalid date after the calculation splits it into year-month-day.
+  if (value === "?" || value === "?-0-0") return "";
   if (Array.isArray(value)) return value.map(normalizeFmJson);
   if (value && typeof value === "object") {
     const out = {};

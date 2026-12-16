@@ -161,6 +161,19 @@ async function startFirstSetup() {
   window.FileMaker.PerformScript("First Setup", "{}");
 }
 
+// Fire-and-forget: OpenAppUpdate closes this file, and Startup reloads this page
+// with the screens now in the HTML table. Neither can answer.
+async function runAndLeave(scriptName) {
+  const ready = await whenFileMakerReady();
+  if (!ready) {
+    console.info(`[dev mock] ${scriptName}`);
+    return;
+  }
+  window.FileMaker.PerformScript(scriptName, "{}");
+}
+const openAppUpdate = () => runAndLeave("OpenAppUpdate");
+const reloadScreens = () => runAndLeave("Startup");
+
 // Fire-and-forget: asks FileMaker to run "Load Manufacturers", which is
 // expected to call window.loadManufacturers(data) directly once ready
 // (same FM->JS push convention as loadLocationList/loadLocationDetail).
@@ -202,6 +215,8 @@ async function requestProfiles() {
 export {
   performScript,
   startFirstSetup,
+  openAppUpdate,
+  reloadScreens,
   isFileMakerAvailable,
   whenFileMakerReady,
   requestManufacturers,

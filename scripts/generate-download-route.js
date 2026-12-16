@@ -42,7 +42,18 @@ function build() {
     S.ifStep("IsEmpty ( $result )"),
     S.setVar(
       "$result",
-      `JSONSetElement ( "{}" ; "error" ; "The route download did not run. Ask the office for a new copy of the app." ; JSONString )`
+      `JSONSetElement ( "{}" ; "error" ; "The download did not run. Ask the office for a new copy of the app." ; JSONString )`
+    ),
+    S.endIf(),
+    S.comment(""),
+    S.comment("Then the app's screens. The route is already in place, so a problem here"),
+    S.comment("is only noted; it never turns a good route update into a failed one."),
+    S.ifStep(`JSONGetElement ( $result ; "success" ) = 1`),
+    S.performScriptWithParam("RefreshScreens", `"{}"`),
+    S.setVar("$screens", "Get ( ScriptResult )"),
+    S.setVar(
+      "$result",
+      `JSONSetElement ( $result ; [ "screensUpdated" ; GetAsBoolean ( JSONGetElement ( $screens ; "updated" ) = 1 ) ; JSONBoolean ] ; [ "screensNote" ; JSONGetElement ( $screens ; "note" ) ; JSONString ] )`
     ),
     S.endIf(),
     ...S.callBack(),

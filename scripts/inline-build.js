@@ -54,6 +54,15 @@ if (leftovers.length) {
   process.exit(1);
 }
 
+// Which version of the app these screens need. RefreshScreens reads it on the
+// iPad and skips screens that would call scripts its copy does not have.
+const { screensNeedApp } = require("./appVersion.json");
+html = html.replace("<head>", `<head><meta name="gr-field-app" content="needs=${screensNeedApp}">`);
+if (!html.includes(`content="needs=${screensNeedApp}"`)) {
+  console.error("\x1b[31mNo <head> to put the app version marker in.\x1b[0m");
+  process.exit(1);
+}
+
 fs.writeFileSync(outPath, html);
 console.log(
   `\x1b[32mWrote dist/widget.html (${html.length} bytes, self-contained)\x1b[0m`

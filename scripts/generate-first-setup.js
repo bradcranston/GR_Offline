@@ -125,7 +125,7 @@ function build() {
   $netError ≠ 0 ; "Could not reach the server (error " & $netError & "). Check the connection and try again." ;
   $status ≠ 200 ; "The server refused the request (" & $status & "). Try again, or ask the office." ;
   IsEmpty ( $found ) ; "No Gaskets Rock account is named " & $account & ". Check the spelling." ;
-  IsEmpty ( $assigned ) ; "No customers are assigned to " & $found & ". Ask the office to assign your route first." ;
+  IsEmpty ( $assigned ) ; "No customers are assigned to " & $found & ". Ask the office to assign your locations first." ;
   ""
 )`
     ),
@@ -201,7 +201,7 @@ function build() {
     S.setVar("$routeError", `Let ( e = JSONGetElement ( $route ; "error" ) ; If ( Left ( e ; 1 ) = "?" ; "" ; e ) )`),
     S.exitLoopIf("IsEmpty ( $routeError )"),
     S.showCustomDialogButtons(
-      `"Route not downloaded"`,
+      `"Locations not downloaded"`,
       `$routeError & ¶ & ¶ & "Your account is set up. You can try again now, or later when you have a connection."`,
       ["Try Again", "Later"]
     ),

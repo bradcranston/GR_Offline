@@ -29,10 +29,41 @@ export async function mockLoadProfiles() {
 
 // Dev aid: open http://localhost:1234/?state=setup or ?state=noroute to see
 // what a tech sees on the first open, or after setup with no route yet.
-// &fail makes the route download fail.
+// &fail makes the route download fail. &update offers a new app version,
+// &conflict makes the first upload hit two office edits.
 const params = new URLSearchParams(window.location.search);
 let firstOpenState = params.get("state");
 let pendingCount = 2;
+// The last location saved, so a contact added to it shows up on it.
+let mockLocation = null;
+
+const resolved = new Set();
+const mockConflicts = [
+  {
+    table: "LOCATIONS",
+    __ID: "MOCKLOCATION000000001",
+    label: "Smashburger - Denver - 1012",
+    officeModified: "2026-12-16T09:15:00Z",
+    device: { __ID: "MOCKLOCATION000000001", PhysicalAddress1: "12 Main St", PhysicalCity: "Denver", Comments: "Use back door" },
+    office: {
+      "@editLink": "ignored",
+      __ID: "MOCKLOCATION000000001",
+      zzModifiedTimestamp: "2026-12-16T09:15:00Z",
+      PhysicalAddress1: "12 Main Street",
+      PhysicalCity: "Denver",
+      Comments: "",
+      VisitNext: null,
+    },
+  },
+  {
+    table: "EQUIPMENT",
+    __ID: "MOCKEQUIPMENT00000001",
+    label: "14",
+    officeModified: "2026-12-16T09:20:00Z",
+    device: { __ID: "MOCKEQUIPMENT00000001", Height: 23.5, Width: 60, Item_Note: "Torn <corner>" },
+    office: { __ID: "MOCKEQUIPMENT00000001", Height: "23.50", Width: 61, Item_Note: "Torn" },
+  },
+];
 
 // Stands in for First Setup's dialogs, which end by reloading the page.
 export async function mockFirstSetup() {
@@ -55,18 +86,35 @@ export async function mockPerformScript(scriptName, parameter) {
     case "GetLocationDetail": {
       // The dev mock only has one sample location's full detail, so it
       // returns that record regardless of which __ID was requested.
-      return { ...detailData, __ID: parameter.__ID || detailData.__ID };
+      const detail = { ...detailData, __ID: parameter.__ID || detailData.__ID };
+      // ?blankids: every piece but the first as downloaded without an __ID.
+      // The sample file itself has no equipment ids, so number them here.
+      detail.CUSTOMER_EQUIPMENT = detail.CUSTOMER_EQUIPMENT.map((e, i) => ({
+        ...e,
+        __ID: i && params.has("blankids") ? "" : e.__ID || `MOCKPIECE${String(i).padStart(12, "0")}`,
+      }));
+      return detail;
     }
     case "SaveEquipmentList": {
       console.info("[dev mock] SaveEquipmentList", parameter);
-      const equipment = parameter.equipment || [];
+      const equipment = [...(parameter.equipment || [])];
+      // ?oldsave answers as copies before 2026-12-16 did: rows without an __ID
+      // come back with a made-up one, listed as missing.
+      const missing = [];
+      if (params.has("oldsave")) {
+        equipment.forEach((item, i) => {
+          if (item.__ID) return;
+          equipment[i] = { ...item, __ID: `MADEUP${i}` };
+          missing.push(`MADEUP${i}`);
+        });
+      }
       return {
         success: true,
         saved: equipment.length,
         created: equipment.filter((item) => item.isNew).length,
         deleted: 0,
         pendingCount: 2 + equipment.length,
-        missing: [],
+        missing,
         equipment,
       };
     }
@@ -95,14 +143,53 @@ export async function mockPerformScript(scriptName, parameter) {
     }
     case "SaveLocation": {
       console.info("[dev mock] SaveLocation", parameter);
-      const base = { ...detailData, ...parameter };
-      base.Location_Name = [parameter.LocationName_Brand, parameter.LocationName_Identifier, parameter.LocationName_Number]
-        .filter(Boolean)
-        .join(" - ");
-      return { success: true, created: Boolean(parameter.isNew), location: base };
+      const before = parameter.isNew
+        ? { __kp_Location: "-1", CUSTOMER_EQUIPMENT: [], CONj__ContactsJoin: [] }
+        : { ...detailData, ...mockLocation };
+      mockLocation = { ...before, ...parameter };
+      const { LocationName_Brand: b, LocationName_Identifier: i, LocationName_Number: n } = parameter;
+      mockLocation.Location_Name = b + (i ? ` - ${i}` : "") + (n ? ` #${n}` : "");
+      return { success: true, created: Boolean(parameter.isNew), pendingCount: ++pendingCount, location: mockLocation };
+    }
+    case "SaveContact": {
+      console.info("[dev mock] SaveContact", JSON.stringify(parameter));
+      const before = mockLocation || detailData;
+      mockLocation = {
+        ...before,
+        __ID: parameter.locationID,
+        CONj__ContactsJoin: [
+          ...before.CONj__ContactsJoin,
+          {
+            Contacts: [
+              { FullName: `${parameter.nameFirst} ${parameter.nameLast}`.trim(), ContactMethod: parameter.methods },
+            ],
+          },
+        ],
+      };
+      return { success: true, pendingCount: ++pendingCount, location: mockLocation };
+    }
+    case "DeleteNewLocation": {
+      console.info("[dev mock] DeleteNewLocation", parameter);
+      return { success: true, pendingCount: --pendingCount };
+    }
+    case "OpenLink": {
+      console.info("[dev mock] OpenLink", parameter.url);
+      return { success: true };
+    }
+    case "CheckForUpdate": {
+      const updateAvailable = params.has("update");
+      return { checked: true, installed: 1, latest: updateAvailable ? 2 : 1, updateAvailable };
+    }
+    case "ResolveConflict": {
+      console.info("[dev mock] ResolveConflict", JSON.stringify(parameter));
+      if (parameter.choice === "office") pendingCount -= 1;
+      resolved.add(parameter.__ID);
+      return { success: true };
     }
     case "UploadChanges": {
       console.info("[dev mock] UploadChanges");
+      const conflicts = params.has("conflict") ? mockConflicts.filter((c) => !resolved.has(c.__ID)) : [];
+      if (conflicts.length) return { uploaded: 0, failed: 0, conflicts, failures: [] };
       pendingCount = 0;
       return { uploaded: 2, failed: 0, conflicts: [] };
     }

@@ -321,6 +321,51 @@ const callBack = (webviewerVar = "$webviewer", functionName = "$callbackName", p
   performJS(webviewerVar, functionName, params),
 ];
 
+// id 34 -- format from the GSR sandbox DDR ("Close File [ Current File ]").
+const closeFile = () =>
+  `<Step enable="True" id="34" name="Close File"><DisableStepCollapsed state="False"/></Step>`;
+
+// ids 191 / 193 / 196 -- formats from UploadToHTML in the GSR sandbox DDR. Both
+// targets are variables here. DataSourceType 2 reads UTF-8.
+const openDataFile = (pathVar, idVar) =>
+  `<Step enable="True" id="191" name="Open Data File"><DisableStepCollapsed state="False"/><UniversalPathList>${pathVar}</UniversalPathList><Text/><Field>${idVar}</Field></Step>`;
+const readDataFile = (idVar, targetVar) =>
+  `<Step enable="True" id="193" name="Read from Data File"><DisableStepCollapsed state="False"/><DataSourceType value="2"/>${calc(
+    idVar
+  )}<Text/><Field>${targetVar}</Field></Step>`;
+const closeDataFile = (idVar) =>
+  `<Step enable="True" id="196" name="Close Data File"><DisableStepCollapsed state="False"/>${calc(idVar)}</Step>`;
+
+// A calculation, not a step: "2026-12-16T14:05:09Z" -> FileMaker timestamp, ""
+// for anything else. The file's JSON.Types.GetTimestampFromISO is commented
+// out in full and always returns "" (found 2026-12-16), which had silently
+// disabled UploadChanges' conflict check. No time zone shift:
+// OData reports the stored value as it is, "Z" and all (tested 2026-12-16).
+const isoTimestamp = (valueCalc) =>
+  `Let ( v = ${valueCalc} ; If ( PatternCount ( v ; "T" ) = 1 and Length ( v ) ≥ 19 ; Timestamp ( Date ( GetAsNumber ( Middle ( v ; 6 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 9 ; 2 ) ) ; GetAsNumber ( Left ( v ; 4 ) ) ) ; Time ( GetAsNumber ( Middle ( v ; 12 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 15 ; 2 ) ) ; GetAsNumber ( Middle ( v ; 18 ; 2 ) ) ) ) ; "" ) )`;
+
+// Transactions: ids and shapes from the MCP_W06 script in the GSR sandbox. When
+// revertTransactionIf's condition is true, everything since Open Transaction is
+// discarded and the script carries on after Commit Transaction, so set a $done
+// flag just before the commit and check it afterwards.
+const openTransaction = () =>
+  `<Step enable="True" id="205" name="Open Transaction"><Option state="False"/><ESSForceCommit state="False"/><SkipAutoEntry state="False"/><Restore state="False"/></Step>`;
+const revertTransactionIf = (condition, messageCalc) =>
+  `<Step enable="True" id="207" name="Revert Transaction"><Option state="True"/><Condition>${calc(
+    condition
+  )}</Condition><ErrorCode>${calc("5001")}</ErrorCode><ErrorMessage>${calc(messageCalc)}</ErrorMessage></Step>`;
+const commitTransaction = () => `<Step enable="True" id="206" name="Commit Transaction"></Step>`;
+
+// Everything waiting to upload, for the badge and for every "upload first" guard.
+// A table or field missing on an older copy makes ExecuteSQL answer "?", which
+// counts as 0.
+const PENDING_TABLES = ["CUSTOMER_EQUIPMENT", "Locations", "CON_Contacts"];
+const pendingCount = () =>
+  PENDING_TABLES.map(
+    (t) =>
+      `Max ( 0 ; GetAsNumber ( ExecuteSQL ( "select count(*) from \\"${t}\\" where \\"f_pendingSync\\" = 1" ; "" ; "" ) ) )`
+  ).join(" + ");
+
 // Perform Find using the real field id harvested from the DDR (fieldIds.json).
 // FileMaker does re-resolve by name on paste, but a placeholder id is one
 // rename away from <Field Missing>.
@@ -398,6 +443,15 @@ module.exports = {
   enableAccount,
   deleteAccount,
   openURL,
+  closeFile,
+  openDataFile,
+  readDataFile,
+  closeDataFile,
+  isoTimestamp,
+  openTransaction,
+  revertTransactionIf,
+  commitTransaction,
+  pendingCount,
   showCustomDialogInput,
   wrap,
 };

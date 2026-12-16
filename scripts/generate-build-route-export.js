@@ -31,6 +31,11 @@
 //   CONTACTS         __ID in the joins' _ID_Contact
 //   CONTACT METHODS  _ID_Contact in those contacts
 //   ADDRESSES        _ID in the locations' three address ids
+// Equipment that predates the __ID auto-enter is blank in the office, and the
+// field app matches every save and upload on __ID. Before EQUIPMENT is exported
+// the blanks on this route are filled in (see fillBlankIds), so a download is
+// all it takes to make those pieces editable on the iPad.
+//
 // No relationship from the locations reaches the last four with a layout on
 // the far side, so they are finds built one request per key. Keys are
 // collected from each found set with GetNthRecord before moving on.
@@ -66,7 +71,7 @@ const fail = (messageCalc) => [
 
 const budgetCheck = (label) => [
   S.ifStep(`${ELAPSED} > ${TIME_BUDGET_MS}`),
-  ...fail(`"The route for " & $account & " is too large to prepare in one go (stopped before ${label.toLowerCase()} after " & Round ( ${ELAPSED} / 1000 ; 0 ) & " s). Ask the office."`),
+  ...fail(`"The list of locations for " & $account & " is too large to prepare in one go (stopped before ${label.toLowerCase()} after " & Round ( ${ELAPSED} / 1000 ; 0 ) & " s). Ask the office."`),
   S.endIf(),
 ];
 
@@ -119,6 +124,32 @@ function exportTable(label, okCalc) {
   ];
 }
 
+// Give every piece of equipment at the route's locations that has no __ID one,
+// with a find of its own, then return to the locations for the export.
+// uID_CreateWithNoSpaces can repeat within a millisecond (seen 2026-12-16, and
+// the likely source of the duplicate __IDs found in October), so the record id
+// is appended to keep each one unique. Records locked by a user are skipped and
+// get theirs on the next download.
+function fillBlankIds(eq, back) {
+  const field = { table: eq.server.to, id: eq.fields.find((f) => f.name === "__ID").server, name: "__ID" };
+  return [
+    S.setVar("$idsFilled", "0"),
+    S.goToLayout(eq.server.layout.id, eq.server.layout.name),
+    ...findEach(eq.server.to, "$locKeys", [["_kf_Location", `"==" & $val`], ["__ID", `"="`]], "$blankError"),
+    S.comment("401 = every piece has an id. Replace only after a successful find: after a"),
+    S.comment("failed one the found set is whatever it was, possibly everything."),
+    S.ifStep("$blankError = 0 and Get ( FoundCount ) > 0"),
+    S.setVar("$idsFilled", "Get ( FoundCount )"),
+    S.replaceFieldContents(
+      field,
+      `If ( IsEmpty ( ${eq.server.to}::__ID ) ; uID_CreateWithNoSpaces & Get ( RecordID ) ; ${eq.server.to}::__ID )`
+    ),
+    S.commit(),
+    S.endIf(),
+    S.goToLayout(back.layout.id, back.layout.name),
+  ];
+}
+
 function build() {
   const L = T.LOCATIONS.server, EQ = T.EQUIPMENT.server, PR = T.PROFILES.server, MF = T.MANUFACTURERS.server;
   const CJ = T["CONTACT JOINS"].server, CO = T.CONTACTS.server, CM = T["CONTACT METHODS"].server, AD = T.ADDRESSES.server;
@@ -147,7 +178,7 @@ function build() {
       SANITISE(`ExecuteSQL ( "select \\"CustomersAssigned\\" from \\"USERS\\" where \\"Account_Name\\" = ?" ; "" ; "" ; $account )`)
     ),
     S.ifStep("IsEmpty ( $ids )"),
-    ...fail(`"No customers are assigned to the account " & $account & ". Ask the office to assign your route before downloading."`),
+    ...fail(`"No customers are assigned to the account " & $account & ". Ask the office to assign your locations before downloading."`),
     S.endIf(),
     S.setVar(
       "$custRows",
@@ -202,6 +233,8 @@ function build() {
     S.banner("EQUIPMENT: RELATED TO THOSE LOCATIONS"),
     ...budgetCheck("EQUIPMENT"),
     S.setVar("$tt", NOW),
+    S.comment("Pieces without an __ID can't be saved or uploaded by the iPad: fill them in."),
+    ...fillBlankIds(T.EQUIPMENT, L),
     S.goToRelatedRecord({ name: EQ.to }, EQ.layout),
     S.setVar("$eqError", "Get ( LastError )"),
     S.comment("101 = no related records: a route with no equipment yet is fine."),

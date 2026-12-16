@@ -62,6 +62,7 @@ const BLANK_ITEM = {
   Date_Gasket_Installed: "",
   f_backerRodNeeded: "0",
   f_fillerNeeded: "0",
+  // The office's Special Order switch; the field name is older than the label.
   f_substitutePart: "0",
 };
 
@@ -290,17 +291,6 @@ export function openEquipmentModal(container, { item, onSave, onCancel } = {}) {
           <label data-show="door">Door Type
             <select name="Door" id="doorSelect"></select>
           </label>
-          <div class="span-2 sides-row">
-            <fieldset class="sides" data-show="doorOption">
-              <legend>Door Sides</legend>
-              ${sidesHtml("DoorOption", splitValues(data.DoorOption))}
-              <p class="field-warning" id="doorOptionWarning" hidden></p>
-            </fieldset>
-            <fieldset class="sides">
-              <legend>No Magnet</legend>
-              ${sidesHtml("NoMagnet", splitValues(data.NoMagnet))}
-            </fieldset>
-          </div>
           <label>Height (in)
             <input type="number" step="0.125" min="0" inputmode="decimal" name="Height" value="${escapeHtml(
               data.Height
@@ -316,24 +306,22 @@ export function openEquipmentModal(container, { item, onSave, onCancel } = {}) {
               data.Qty
             )}" />
           </label>
-          <label data-show="substitute">Substitute Linear Ft
-            <input type="number" step="0.01" inputmode="decimal" name="gasketLinearSub_Ft" value="${escapeHtml(
-              data.gasketLinearSub_Ft
-            )}" />
-          </label>
           <label>Custom Price
             <input type="number" step="0.01" inputmode="decimal" name="Custom_Price" value="${escapeHtml(
               data.Custom_Price
             )}" />
           </label>
-          <label>Date Gasket Installed
-            <input type="date" name="Date_Gasket_Installed" value="${escapeHtml(
-              isoDate(data.Date_Gasket_Installed)
-            )}" />
-          </label>
-          <label class="span-2">Notes
-            <textarea name="Item_Note" rows="2">${escapeHtml(data.Item_Note)}</textarea>
-          </label>
+          <div class="span-2 sides-row">
+            <fieldset class="sides" data-show="doorOption">
+              <legend>Door Sides</legend>
+              ${sidesHtml("DoorOption", splitValues(data.DoorOption))}
+              <p class="field-warning" id="doorOptionWarning" hidden></p>
+            </fieldset>
+            <fieldset class="sides">
+              <legend>No Magnet</legend>
+              ${sidesHtml("NoMagnet", splitValues(data.NoMagnet))}
+            </fieldset>
+          </div>
         </div>
 
         <div class="checkbox-row">
@@ -355,14 +343,29 @@ export function openEquipmentModal(container, { item, onSave, onCancel } = {}) {
             } />
             Filler Needed
           </label>
-          <label class="checkbox-label">
-            <input type="checkbox" name="f_substitutePart" id="substituteBox" ${
+          <label class="checkbox-label switch-label">
+            <input type="checkbox" class="switch" name="f_substitutePart" id="specialOrderBox" ${
               data.f_substitutePart === "1" ? "checked" : ""
             } />
-            Substitute Part
+            Special Order
           </label>
         </div>
 
+        <div class="form-grid form-grid-after">
+          <label data-show="specialOrder">Linear Feet
+            <input type="number" step="0.01" inputmode="decimal" name="gasketLinearSub_Ft" value="${escapeHtml(
+              data.gasketLinearSub_Ft
+            )}" />
+          </label>
+          <label class="span-2">Notes
+            <textarea name="Item_Note" rows="2">${escapeHtml(data.Item_Note)}</textarea>
+          </label>
+          <label>Date Gasket Installed
+            <input type="date" name="Date_Gasket_Installed" value="${escapeHtml(
+              isoDate(data.Date_Gasket_Installed)
+            )}" />
+          </label>
+        </div>
 
         <footer class="modal-footer">
           <button type="button" class="btn btn-secondary" id="modalCancelBtn">Cancel</button>
@@ -373,7 +376,7 @@ export function openEquipmentModal(container, { item, onSave, onCancel } = {}) {
   `;
 
   document.body.appendChild(overlay);
-  overlay.querySelector('input[name="Label_Number"]').focus();
+  // No field gets the focus: on an iPad the keyboard would cover the form.
   activeManufacturerSelect = overlay.querySelector("#manufacturerSelect");
   activeProfileSelect = overlay.querySelector("#gasketProfileSelect");
 
@@ -399,7 +402,8 @@ export function openEquipmentModal(container, { item, onSave, onCancel } = {}) {
     show("equipment", product === "Refrigerator" || product === "Warmer");
     show("door", doorSel.options.length > 1);
     show("doorOption", !!door && door !== "4 Sided Door");
-    show("substitute", form.querySelector("#substituteBox").checked);
+    // The office shows the footage box only for a special order too.
+    show("specialOrder", form.querySelector("#specialOrderBox").checked);
     const bottomOk = bottomMagnetAllowed(typeSel.value, door);
     const bottom = form.querySelector('input[name="NoMagnet"][value="Bottom"]');
     bottom.closest("label").hidden = !bottomOk;
@@ -447,7 +451,7 @@ export function openEquipmentModal(container, { item, onSave, onCancel } = {}) {
     applyRules();
   });
   form.addEventListener("change", (e) => {
-    if (e.target.name === "DoorOption" || e.target.name === "NoMagnet" || e.target.id === "substituteBox") {
+    if (e.target.name === "DoorOption" || e.target.name === "NoMagnet" || e.target.id === "specialOrderBox") {
       applyRules();
     }
   });

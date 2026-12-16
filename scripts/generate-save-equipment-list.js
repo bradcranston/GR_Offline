@@ -123,10 +123,13 @@ function build() {
     S.setVar("$rowIsNew", `JSONGetElement ( $row ; "isNew" ) = true`),
     S.setVar("$rowIsChanged", `JSONGetElement ( $row ; "isChanged" ) = true`),
     S.comment(""),
-    S.comment("A row with no __ID predates the identity change. It gets one here so it"),
-    S.comment("can be echoed back, but unless it is also marked isNew it won't be found"),
-    S.comment("and lands in $missing -- which is right: creating it would duplicate a"),
-    S.comment("row this device already holds under a different identity."),
+    S.comment("A row with no __ID came from an office record that had none when the route"),
+    S.comment("was downloaded. It is here, just not matchable, so untouched it is left"),
+    S.comment("alone: not missing, and still blank in the echo. Until 2026-12-16 it was"),
+    S.comment("given an id here and reported missing, which emptied the tech's list."),
+    S.comment("Downloading the route again brings its id (Build Route Export)."),
+    S.setVar("$skipRow", `IsEmpty ( $rowID ) and not $rowIsNew and not $rowIsChanged`),
+    S.ifStep(`not $skipRow`),
     S.ifStep(`IsEmpty ( $rowID )`),
     S.setVar("$rowID", `uID_CreateWithNoSpaces`),
     S.endIf(),
@@ -204,6 +207,7 @@ function build() {
     S.setVar("$saved", "$saved + 1"),
     S.endIf(),
     S.endIf(),
+    S.endIf(),
     S.setVar("$i", "$i + 1"),
     S.endLoop(),
     S.comment(""),
@@ -211,9 +215,11 @@ function build() {
     S.comment("Anything held locally for this location that the web viewer no longer"),
     S.comment("lists was deleted in the field. The row is flagged rather than deleted:"),
     S.comment("the server still has to be told, and the record is the queue entry."),
+    S.comment("Rows without an __ID are left out: they can't be told apart, and a blank"),
+    S.comment("line in this list would end the loop before the rows after it."),
     S.setVar(
       "$localIDs",
-      `ExecuteSQL ( "select \\"__ID\\" from \\"${TO}\\" where \\"_kf_Location\\" = ? and ( \\"z_syncAction\\" is null or \\"z_syncAction\\" <> ? )" ; "" ; "" ; $kpLocation ; "delete" )`
+      `ExecuteSQL ( "select \\"__ID\\" from \\"${TO}\\" where \\"_kf_Location\\" = ? and \\"__ID\\" is not null and ( \\"z_syncAction\\" is null or \\"z_syncAction\\" <> ? )" ; "" ; "" ; $kpLocation ; "delete" )`
     ),
     S.setVar("$j", "0"),
     S.loop(),
@@ -238,7 +244,7 @@ function build() {
     S.comment("the same count GetLocationList returns, so the Upload badge stays true."),
     S.setVar(
       "$pendingCount",
-      `Max ( 0 ; GetAsNumber ( ExecuteSQL ( "select count(*) from \\"${TO}\\" where \\"f_pendingSync\\" = 1" ; "" ; "" ) ) ) + Max ( 0 ; GetAsNumber ( ExecuteSQL ( "select count(*) from \\"Locations\\" where \\"f_pendingSync\\" = 1" ; "" ; "" ) ) )`
+      S.pendingCount()
     ),
     S.setVar(
       "$result",

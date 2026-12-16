@@ -80,35 +80,79 @@
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>----------APPLY THE EDITS---------- #</Text></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>Only these fields. Location_Name and VisitNextDate are auto-entered</Text></Step>
-<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>from other fields, and ShipAddress1 / Pricing_ID are lookups.</Text></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[JSONGetElement ( $parameter ; "LocationName_Brand" ) ≠ "?"]]></Calculation></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>from other fields, and Pricing_ID is a lookup.</Text></Step>
+<Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>A field the widget didn't send is left alone, never blanked.</Text></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONListKeys ( $parameter ; "" )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$sent</Name></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "LocationName_Brand" ; $sent ) )]]></Calculation></Step>
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "LocationName_Brand" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::LocationName_Brand"]]></Calculation></TargetName></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[JSONGetElement ( $parameter ; "LocationName_Identifier" ) ≠ "?"]]></Calculation></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "LocationName_Identifier" ; $sent ) )]]></Calculation></Step>
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "LocationName_Identifier" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::LocationName_Identifier"]]></Calculation></TargetName></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[JSONGetElement ( $parameter ; "LocationName_Number" ) ≠ "?"]]></Calculation></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "LocationName_Number" ; $sent ) )]]></Calculation></Step>
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "LocationName_Number" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::LocationName_Number"]]></Calculation></TargetName></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[JSONGetElement ( $parameter ; "PhysicalAddress1" ) ≠ "?"]]></Calculation></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "NoName" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "NoName" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::NoName"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "NoNumber" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "NoNumber" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::NoNumber"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "PhysicalAddress1" ; $sent ) )]]></Calculation></Step>
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "PhysicalAddress1" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::PhysicalAddress1"]]></Calculation></TargetName></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[JSONGetElement ( $parameter ; "PhysicalAddress2" ) ≠ "?"]]></Calculation></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "PhysicalAddress2" ; $sent ) )]]></Calculation></Step>
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "PhysicalAddress2" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::PhysicalAddress2"]]></Calculation></TargetName></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[JSONGetElement ( $parameter ; "PhysicalCity" ) ≠ "?"]]></Calculation></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "PhysicalCity" ; $sent ) )]]></Calculation></Step>
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "PhysicalCity" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::PhysicalCity"]]></Calculation></TargetName></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[JSONGetElement ( $parameter ; "PhysicalState" ) ≠ "?"]]></Calculation></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "PhysicalState" ; $sent ) )]]></Calculation></Step>
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "PhysicalState" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::PhysicalState"]]></Calculation></TargetName></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[JSONGetElement ( $parameter ; "PhysicalZip" ) ≠ "?"]]></Calculation></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "PhysicalZip" ; $sent ) )]]></Calculation></Step>
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "PhysicalZip" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::PhysicalZip"]]></Calculation></TargetName></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[JSONGetElement ( $parameter ; "VisitNext" ) ≠ "?"]]></Calculation></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "BillAddress1" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "BillAddress1" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::BillAddress1"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "BillAddress2" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "BillAddress2" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::BillAddress2"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "BillCity" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "BillCity" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::BillCity"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "BillState" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "BillState" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::BillState"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "BillZip" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "BillZip" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::BillZip"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "ShipAddress1" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "ShipAddress1" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::ShipAddress1"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "ShipAddress2" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "ShipAddress2" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::ShipAddress2"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "ShipCity" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "ShipCity" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::ShipCity"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "ShipState" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "ShipState" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::ShipState"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "ShipZip" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "ShipZip" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::ShipZip"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "BillLocationName" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "BillLocationName" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::BillLocationName"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "ShipLocationName" ; $sent ) )]]></Calculation></Step>
+<Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "ShipLocationName" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::ShipLocationName"]]></Calculation></TargetName></Step>
+<Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "VisitNext" ; $sent ) )]]></Calculation></Step>
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "VisitNext" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::VisitNext"]]></Calculation></TargetName></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
-<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[JSONGetElement ( $parameter ; "Comments" ) ≠ "?"]]></Calculation></Step>
+<Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[not IsEmpty ( FilterValues ( "Comments" ; $sent ) )]]></Calculation></Step>
 <Step enable="True" id="147" name="Set Field By Name"><DisableStepCollapsed state="False"/><Result><Calculation><![CDATA[JSONGetElement ( $parameter ; "Comments" )]]></Calculation></Result><TargetName><Calculation><![CDATA["Locations::Comments"]]></Calculation></TargetName></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/></Step>
@@ -128,7 +172,7 @@
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>asJSON is the same shape GetLocationDetail returns, so the widget can</Text></Step>
 <Step enable="True" id="89" name="# (comment)"><DisableStepCollapsed state="False"/><Restore state="False"/><Text>re-render from it directly.</Text></Step>
 <Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[Locations::asJSON]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$json</Name></Step>
-<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( "{}" ; [ "success" ; True ; JSONBoolean ] ; [ "created" ; not $found ; JSONBoolean ] ; [ "location" ; $json ; JSONObject ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$result</Name></Step>
+<Step enable="True" id="141" name="Set Variable"><DisableStepCollapsed state="False"/><Value><Calculation><![CDATA[JSONSetElement ( "{}" ; [ "success" ; True ; JSONBoolean ] ; [ "created" ; not $found ; JSONBoolean ] ; [ "pendingCount" ; Max ( 0 ; GetAsNumber ( ExecuteSQL ( "select count(*) from \"CUSTOMER_EQUIPMENT\" where \"f_pendingSync\" = 1" ; "" ; "" ) ) ) + Max ( 0 ; GetAsNumber ( ExecuteSQL ( "select count(*) from \"Locations\" where \"f_pendingSync\" = 1" ; "" ; "" ) ) ) + Max ( 0 ; GetAsNumber ( ExecuteSQL ( "select count(*) from \"CON_Contacts\" where \"f_pendingSync\" = 1" ; "" ; "" ) ) ) ; JSONNumber ] ; [ "location" ; $json ; JSONObject ] )]]></Calculation></Value><Repetition><Calculation><![CDATA[1]]></Calculation></Repetition><Name>$result</Name></Step>
 <Step enable="True" id="68" name="If"><DisableStepCollapsed state="False"/><Restore state="False"/><Calculation><![CDATA[Get ( WindowStyle ) = 3]]></Calculation></Step>
 <Step enable="True" id="121" name="Close Window"><DisableStepCollapsed state="False"/><LimitToWindowsOfCurrentFile state="True"/><Window value="Current"/></Step>
 <Step enable="True" id="70" name="End If"><DisableStepCollapsed state="False"/></Step>

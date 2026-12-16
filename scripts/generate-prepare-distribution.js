@@ -56,10 +56,7 @@ function build() {
     S.allowUserAbort(false),
     S.setVar(
       "$pending",
-      `${count("CUSTOMER_EQUIPMENT", ' where \\"f_pendingSync\\" = 1')} + ${count(
-        "Locations",
-        ' where \\"f_pendingSync\\" = 1'
-      )}`
+      S.pendingCount()
     ),
     S.setVar(
       "$records",

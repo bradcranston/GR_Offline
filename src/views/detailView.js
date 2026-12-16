@@ -1,7 +1,7 @@
 import { escapeHtml } from "../utils.js";
 
 // Contacts arrive nested as CONj__ContactsJoin[].Contacts[]; flatten for display.
-function getContacts(location) {
+export function getContacts(location) {
   const groups = location.CONj__ContactsJoin || [];
   const contacts = [];
   groups.forEach((group) => {
@@ -25,6 +25,77 @@ function renderInfoRow(label, value) {
   )}</span><span class="info-value">${escapeHtml(value)}</span></div>`;
 }
 
+// What tapping a contact's number or address opens; "" when it is neither.
+function methodLink(m) {
+  const data = String(m.Data || "").trim();
+  if (data.includes("@")) return /^\S+@\S+$/.test(data) ? `mailto:${data}` : "";
+  const [main, ext] = data.split(/\s*(?:x|ext\.?)\s*/i);
+  const digits = main.replace(/[^\d+]/g, "");
+  if (digits.replace(/\D/g, "").length < 7) return "";
+  // Commas pause before the extension is dialled.
+  return `tel:${digits}${ext && /^\d+$/.test(ext) ? `,,${ext}` : ""}`;
+}
+
+function renderMethod(m) {
+  const label = m.Label && !/^select/i.test(m.Label) ? m.Label : m.Type || "";
+  const url = methodLink(m);
+  const isEmail = url.startsWith("mailto:");
+  if (!url) return `<span class="contact-method">${escapeHtml(label)}: ${escapeHtml(m.Data)}</span>`;
+  return `<button type="button" class="contact-link" data-url="${escapeHtml(url)}"
+    aria-label="${isEmail ? "Email" : "Call"} ${escapeHtml(m.Data)}">
+    <span aria-hidden="true">${isEmail ? "&#9993;" : "&#9742;"}</span>
+    <span class="contact-link-label">${escapeHtml(label)}</span>${escapeHtml(m.Data)}</button>`;
+}
+
+// One labelled address: Location, Bill To or Ship To.
+function renderAddress(title, name, location, key, emptyText) {
+  const lines = [
+    name,
+    location[`${key}Address1`],
+    location[`${key}Address2`],
+    [location[`${key}City`], [location[`${key}State`], location[`${key}Zip`]].filter(Boolean).join(" ")]
+      .filter(Boolean)
+      .join(", "),
+  ].filter(Boolean);
+  return `<div class="address-card">
+    <h3>${title}</h3>
+    ${
+      lines.length
+        ? lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")
+        : `<p class="address-empty">${emptyText}</p>`
+    }
+  </div>`;
+}
+
+// The office stores 1 for exempt and leaves it 0 or blank otherwise.
+function yesNo(value) {
+  return Number(value) ? "Yes" : "No";
+}
+
+// Every word typed must appear somewhere in the piece.
+function matchesSearch(item, query) {
+  const text = [
+    item.Label_Number,
+    item.Equipment_Location_Description,
+    item.ProductType,
+    item.Refrigerator_Type,
+    item.Manufacturer,
+    item.Gasket_Profile,
+    item.Door,
+    item.Item_Note,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
+
+// Kept while the tech stays on one location, because saving a piece redraws it.
+let search = { locationId: null, query: "" };
+
 export function renderLocationDetail(
   root,
   location,
@@ -35,6 +106,10 @@ export function renderLocationDetail(
     onDeleteEquipment,
     onSync,
     onEditLocation,
+    onDeleteLocation,
+    onAddContact,
+    onOpenLink,
+    contactsOpen,
     hasUnsyncedChanges,
   } = {}
 ) {
@@ -42,21 +117,8 @@ export function renderLocationDetail(
   const contacts = getContacts(location);
   const locationName = location.Location_Name || location.BillLocationName || "Location";
 
-  const billAddress = [
-    location.BillAddress1,
-    location.BillAddress2,
-    [location.BillCity, location.BillState, location.BillZip].filter(Boolean).join(", "),
-  ]
-    .filter(Boolean)
-    .join(", ");
-
-  const shipAddress = [
-    location.ShipAddress1,
-    location.ShipAddress2,
-    [location.ShipCity, location.ShipState, location.ShipZip].filter(Boolean).join(", "),
-  ]
-    .filter(Boolean)
-    .join(", ");
+  // Negative until the office has it (SaveLocation); only then can it be deleted here.
+  const notUploaded = Number(location.__kp_Location) < 0;
 
   root.innerHTML = `
     <header class="app-bar app-bar-detail">
@@ -70,13 +132,25 @@ export function renderLocationDetail(
       }
     </header>
 
-    <section class="location-info">
-      <p>${escapeHtml(location.PhysicalAddress1)}${
-    location.PhysicalAddress2 ? " " + escapeHtml(location.PhysicalAddress2) : ""
-  }</p>
-      <p>${escapeHtml(location.PhysicalCity)}, ${escapeHtml(location.PhysicalState)} ${escapeHtml(
-    location.PhysicalZip
-  )}</p>
+    ${
+      notUploaded
+        ? `<section class="not-uploaded">
+             <span>New location &mdash; not uploaded yet</span>
+             <button class="btn btn-danger btn-small" id="deleteLocationBtn">Delete Location</button>
+           </section>`
+        : ""
+    }
+
+    <section class="address-cards">
+      ${renderAddress("Location", "", location, "Physical", "No address yet")}
+      ${renderAddress("Bill To", location.BillLocationName, location, "Bill", "No billing address")}
+      ${renderAddress(
+        "Ship To",
+        location.ShipLocationName,
+        location,
+        "Ship",
+        notUploaded ? "The customer's shipping address, added when this is uploaded" : "No shipping address"
+      )}
     </section>
 
     <details class="info-section">
@@ -87,58 +161,61 @@ export function renderLocationDetail(
         ${renderInfoRow("Next Visit", location.VisitNextDate)}
         ${renderInfoRow("Next Visit (weeks)", location.VisitNext)}
         ${renderInfoRow("Pricing Level", location.Pricing_Level)}
-        ${renderInfoRow("Tax Exempt", location.TaxExempt)}
-        ${renderInfoRow("Billing Address", billAddress)}
-        ${renderInfoRow("Shipping Location", location.ShipLocationName)}
-        ${renderInfoRow("Shipping Address", shipAddress)}
+        ${renderInfoRow("Tax Exempt", yesNo(location.TaxExempt))}
+        ${renderInfoRow("Comments", location.Comments)}
       </div>
     </details>
 
-    <details class="info-section" ${contacts.length ? "" : "hidden"}>
+    <details class="info-section" ${contactsOpen ? "open" : ""}>
       <summary>Contacts (${contacts.length})</summary>
       <ul class="contact-list">
         ${contacts
           .map((contact) => {
-            const methods = (contact.ContactMethod || [])
-              .filter((m) => m.Data)
-              .map(
-                (m) =>
-                  `<span class="contact-method">${escapeHtml(m.Type || "")}: ${escapeHtml(
-                    m.Data
-                  )}</span>`
-              )
-              .join("");
+            const methods = (contact.ContactMethod || []).filter((m) => m.Data).map(renderMethod).join("");
             return `
             <li class="contact-item">
               <span class="contact-name">${escapeHtml(contactName(contact))}</span>
-              ${methods}
+              ${methods ? `<span class="contact-methods">${methods}</span>` : ""}
             </li>`;
           })
           .join("")}
       </ul>
+      <button class="btn btn-secondary add-contact-btn" id="addContactBtn">+ Add Contact</button>
     </details>
 
     <section class="equipment-section">
       <div class="section-header">
         <h2>Equipment List (${equipment.length})</h2>
+        <input type="search" id="equipmentSearch" class="search-input equipment-search"
+          placeholder="Search equipment..." aria-label="Search equipment" autocomplete="off" />
         <button class="btn btn-primary" id="addEquipmentBtn">+ Add Equipment</button>
       </div>
       <ul class="equipment-list" id="equipmentListEl"></ul>
-      <p class="empty-state" id="equipmentEmptyState" hidden>
-        No equipment items yet. Tap "Add Equipment" to create one.
-      </p>
+      <p class="empty-state" id="equipmentEmptyState" hidden></p>
     </section>
   `;
 
   const listEl = root.querySelector("#equipmentListEl");
   const emptyEl = root.querySelector("#equipmentEmptyState");
 
-  if (!equipment.length) {
-    emptyEl.hidden = false;
-  } else {
-    emptyEl.hidden = true;
-    listEl.innerHTML = equipment
-      .map((item, index) => {
+  const searchEl = root.querySelector("#equipmentSearch");
+  if (search.locationId !== location.__ID) search = { locationId: location.__ID, query: "" };
+  searchEl.value = search.query;
+  searchEl.hidden = !equipment.length;
+
+  // data-index is the piece's place in the full list, not in the filtered one.
+  function draw() {
+    const query = search.query.trim();
+    const shown = equipment
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => !query || matchesSearch(item, query));
+    emptyEl.hidden = shown.length > 0;
+    emptyEl.textContent = equipment.length
+      ? "No equipment matches your search."
+      : 'No equipment items yet. Tap "Add Equipment" to create one.';
+    listEl.hidden = !shown.length;
+    listEl.innerHTML = shown
+      .map(({ item, index }) => {
         const title =
           item.Equipment_Location_Description || item.ProductType || "Equipment";
         const sub = [item.Manufacturer, item.ProductType, item.Gasket_Profile ? `Gasket ${item.Gasket_Profile}` : null]
@@ -161,16 +238,37 @@ export function renderLocationDetail(
       })
       .join("");
   }
+  draw();
+  searchEl.addEventListener("input", () => {
+    search.query = searchEl.value;
+    draw();
+  });
 
-  root.querySelector("#backBtn").addEventListener("click", () => onBack && onBack());
+  root.querySelector("#backBtn").addEventListener("click", () => {
+    search = { locationId: null, query: "" };
+    onBack && onBack();
+  });
   const syncBtn = root.querySelector("#syncBtn");
   if (syncBtn) syncBtn.addEventListener("click", () => onSync && onSync());
   root
     .querySelector("#editLocationBtn")
     .addEventListener("click", () => onEditLocation && onEditLocation());
+  const deleteLocationBtn = root.querySelector("#deleteLocationBtn");
+  if (deleteLocationBtn)
+    deleteLocationBtn.addEventListener("click", () => onDeleteLocation && onDeleteLocation());
+  root.querySelector("#addContactBtn").addEventListener("click", () => onAddContact && onAddContact());
+  root.querySelectorAll(".contact-link").forEach((btn) =>
+    btn.addEventListener("click", () => onOpenLink && onOpenLink(btn.dataset.url))
+  );
   root
     .querySelector("#addEquipmentBtn")
-    .addEventListener("click", () => onAddEquipment && onAddEquipment());
+    .addEventListener("click", () => {
+      // A new piece that doesn't match the search would look as if it wasn't saved.
+      search.query = "";
+      searchEl.value = "";
+      draw();
+      onAddEquipment && onAddEquipment();
+    });
 
   listEl.addEventListener("click", (e) => {
     const editBtn = e.target.closest(".edit-btn");

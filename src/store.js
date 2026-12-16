@@ -22,6 +22,10 @@ export const state = {
   // Assigned customers, for the picker when a location is created in the
   // field. Sent by GetLocationList from Sync_Settings::CustomersJSON.
   customers: [],
+  // CheckForUpdate's answer, once it has one: is there a newer copy of the app?
+  updateAvailable: false,
+  // The location whose contacts stay unfolded, because one was just added.
+  contactsOpenFor: null,
 };
 
 export function saveDraft(locationId, equipment) {
@@ -43,6 +47,15 @@ export function loadDraft(locationId) {
 export function clearDraft(locationId) {
   if (!locationId) return;
   localStorage.removeItem(DRAFT_KEY_PREFIX + locationId);
+}
+
+// Any location whose edits never made it into FileMaker. Replacing the app would
+// lose them, and they are not in pendingCount.
+export function hasAnyDraft() {
+  for (let i = 0; i < localStorage.length; i++) {
+    if ((localStorage.key(i) || "").startsWith(DRAFT_KEY_PREFIX)) return true;
+  }
+  return false;
 }
 
 export function hasDraft(locationId) {

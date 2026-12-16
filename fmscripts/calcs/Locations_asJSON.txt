@@ -18,6 +18,12 @@ JSONSetElement ( ""
 
 ;["Location_Name";Locations::Location_Name;JSONString]
 ;["__kp_Location";Locations::__kp_Location;JSONString]
+;["LocationName_Brand";Locations::LocationName_Brand;JSONString]
+;["LocationName_Identifier";Locations::LocationName_Identifier;JSONString]
+;["LocationName_Number";Locations::LocationName_Number;JSONString]
+;["NoName";Locations::NoName;JSONString]
+;["NoNumber";Locations::NoNumber;JSONString]
+;["Comments";Locations::Comments;JSONString]
 ;["__ID";Locations::__ID;JSONString]
 ;["_kf_Customer";Locations::_kf_Customer;JSONString]
 ;["_ID_Customer";Locations::_ID_Customer;JSONString]

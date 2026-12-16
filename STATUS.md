@@ -1,6 +1,6 @@
 # GR_Offline — where things stand
 
-Last updated 2026-12-14 (see "First open" at the end). The section below is from 2026-10-08, against the offline DDR exported 4:52 PM that day
+Last updated 2026-12-16 (see "Update prompt, screens refresh, conflict choices" at the end). The section below is from 2026-10-08, against the offline DDR exported 4:52 PM that day
 (`DDRs/20261008/`).
 
 ## In the file and verified
@@ -30,8 +30,6 @@ table exists and `_ODataAuth ( )` reads it.
       `Value` = `Base64EncodeRFC ( 4648 ; "account:password" )`.
 - [ ] **Rotate the `server` account password.** The old one was inlined nine times
       in the original `Initial Download` and has been in plaintext in DDR exports.
-- [ ] Backfill `__ID` on the hosted `CustomersEquipment` — and confirm existing
-      rows carry *values*, not just the field.
 - [ ] Clear the offline file's `CUSTOMER_EQUIPMENT` before the first real download.
       UUIDs backfilled locally won't match the server's, and the download matches
       on `__ID`.
@@ -275,13 +273,46 @@ button belongs in the UI file `GasketsRock`, calling the data-file script.
 - [ ] iPad test: Save Changes stays on the location; Upload sends; the edit
       shows in GSR_Gaskets Rock_Sandbox.
 
+## ClickUp 868k4jgre, wording and layout (2026-12-16)
+
+Screens installed in `GasketsRockOffline_Sandbox`; not on an iPad, not in production.
+
+- [x] "Route" -> "Locations" everywhere a tech reads it (script names keep Route).
+      Messages changed in `Import Route`, `Download Route`, `First Setup` (offline) and
+      `Build Route Export`, `Download Offline App`, `PublishScreens` (office data file).
+- [x] Opening an edit window no longer focuses a field (the keyboard covered it).
+- [x] Edit Equipment: sizes, qty and price above No Magnet; notes below the checkboxes;
+      date installed last. The Special Order switch replaces Substitute Part: both are
+      `f_substitutePart`, which is what the office's own Special Order button sets.
+      Choosing the part itself (`_ID_Part_SpecialOrder`) is still office-only.
+- [x] Equipment search; Tax Exempt as Yes/No (0 or blank = No).
+- [ ] Still open on the task: adding a location like the main file (Brand Name, Location
+      Name, No Name / No Number), billing and shipping on Edit Location, add a contact,
+      tap to call or email, delete a new location before upload.
+- [ ] `npm run deploy-to-fm` reported success but installed nothing (2026-12-16); running
+      `UploadToHTML` through Genie worked. Check `HTML::HTML` after a deploy.
+
 ## Blank __ID on old server rows (2026-10-15)
 
-- [ ] iPad save at SaltGrass / Research Austin: 45 of 127 rows "missing" --
-      rows that predate the __ID auto-enter are blank on the server, so on the
-      device too. Paste `Backfill __ID` + `Backfill __ID - Run on Server`
-      (generate-backfill-ids) into GSR_Gaskets Rock_Sandbox, run the caller,
-      then reinstall. Production later, same scripts.
+- [x] Cause of "Some items not saved" when adding a piece (ClickUp 868k4jgre, Wilderness
+      Lodge: 23 of 24 dropped from the screen; SaltGrass 2026-10-15: 45 of 127). Pieces
+      with no `__ID` in the office were given a made-up one by `SaveEquipmentList` and
+      reported missing. Nothing was deleted. The October backfill was lost when the
+      sandbox was replaced with a production copy; there, all 52,637 pieces created
+      Jan-Aug 2026 are blank and everything since September has one.
+- [x] Fixed 2026-12-16, installed in both sandbox files:
+      `Build Route Export` (478) fills in the route's blank `__ID`s before exporting, so
+      a download cures them; the mass backfill is no longer needed for the app.
+      `SaveEquipmentList` (224) leaves untouched blank-ID rows alone, and the removal
+      check no longer stops at the first blank one. The widget keeps those rows and asks
+      for a download before they are edited or removed.
+      Tested by script at location 3065: add, upload, download (31 ids filled, all
+      unique), edit of a formerly blank piece, delete. Widget tested in the browser mock
+      (`?blankids`, `?blankids&oldsave`).
+- [ ] Production needs `Build Route Export` (478) before any production route download.
+- [ ] Not tested: the add on an iPad; a piece locked by an office user during download.
+- [ ] `uID_CreateWithNoSpaces` returned the same id twice in a row (2026-12-16), so
+      `Backfill __ID` can create duplicates. `Build Route Export` appends the record id.
 - [x] SaveEquipmentList marked every row it received pending. Fixed: the
       widget flags edited rows `isChanged` (new rows `isNew`); the script
       writes and queues only those, and still uses the full list to detect
@@ -311,8 +342,8 @@ button belongs in the UI file `GasketsRock`, calling the data-file script.
       `... - Run on Server` (generate-dedupe-ids) for GSR_Gaskets Rock_Sandbox:
       find "!" on __ID, oldest copy keeps it, the rest get new ids. Then
       reinstall. A91178 (91178) did not update -- upload message unknown.
-- [ ] UploadChanges should refuse when the __ID lookup returns more than one
-      row instead of patching value[0].
+- [x] UploadChanges refuses when the __ID lookup returns more than one row
+      (2026-12-16, in the generator).
 
 ## One-tap save and office form rules (2026-10-16)
 
@@ -338,9 +369,14 @@ button belongs in the UI file `GasketsRock`, calling the data-file script.
       321GWKKBX564L3SQSW1GUMJMC. Reinstall before retesting.
 - [ ] SaveEquipmentList (217): Date_Gasket_Installed built from YYYY-MM-DD
       with Date () -- the raw ISO text made the "?-0-0" upload failure.
-- [ ] Server: CustomersEquipment::DoorOption auto-enters from Door (replaces
-      existing). A PATCH changing Door may reset custom door sides to the
-      default. Check after the first such upload.
+- [x] **Door choices were lost on upload** (found and fixed 2026-12-16, offline sandbox).
+      The office recalculates them when the fields they depend on arrive, even in the
+      same request: DoorOption reset to the door's default on every upload; on a create,
+      Door itself fell to the type's default (Full Door, 2 sided became 4 sided);
+      NoMagnet and typed substitute footage have the same exposure. `UploadChanges` now
+      sends Door, then DoorOption + NoMagnet, then gasketLinearSub_Ft (substitute parts
+      only) again after the row is in (`resend` in scripts/uploadTables.js). If only that
+      part fails, the row stays queued as an update and the tech is told.
 
 ## Dialog titles and working screens (2026-10-16)
 
@@ -393,3 +429,123 @@ run in FileMaker yet.**
   Accepted by Brad 2026-12-14; don't restrict setup to the install link.
 - Also fixed: the pending count was never refreshed after Upload, and Upload
   timed out in the app after 20 s (now 10 minutes).
+
+## Update prompt, screens refresh, conflict choices (2026-12-16)
+
+Built and browser-tested (`npm start`, then `?update&conflict`). Run in FileMaker Pro
+on the Mac: `CheckForUpdate` (no update, right while `OfflineApp` is empty),
+`UploadChanges` and `ResolveConflict` (conflict test below). **Not run yet:**
+`RefreshScreens`, `PublishScreens`, `OpenAppUpdate`, the new `Download Route`.
+
+The probe (2026-12-16) showed: OData returns timestamps exactly as stored, so the
+conflict check compares them exactly; and the data file's `HTML` table cannot be read
+over OData (8309). That table is in `GasketsRock_Static`, shared with production, so
+published screens go to `OfflineApp::Screens` instead. Nothing was ever published to it.
+
+Found on the way: `JSON.Types.GetTimestampFromISO` is commented out in full, so
+`UploadChanges` never detected a conflict and cleared `z_serverModTimestamp` after
+every upload. An upload could overwrite an office edit without saying so. Fixed in
+the new `UploadChanges`, in the sandbox since 2026-12-16; copies already on iPads still
+have the bug.
+
+In the sandbox already:
+- [x] `GSR_Gaskets Rock_Sandbox`: `OfflineApp::AppVersion` (number, field 48). Blank,
+      and the table has no records, so nobody is prompted.
+- [x] `GSR_Gaskets Rock_Sandbox`: `OfflineApp::Screens` (text).
+- [x] `GasketsRockOffline_Sandbox`: `fmplugin` granted to [Full Access] only (Brad,
+      2026-12-16), so Genie can read data and run scripts there. Copies made from this
+      master carry the setting; FieldTech and Guest do not have it.
+- [x] `GasketsRockOffline_Sandbox`: `OpenAppUpdate` (script 145, 22 steps). Nothing
+      calls it until the new widget is deployed.
+
+- [x] `GasketsRockOffline_Sandbox`: `CheckForUpdate` (147, 30 steps). Read back equal to
+      the generator.
+- [x] `GSR_Gaskets Rock_Sandbox`: `PublishScreens` (959, 40 steps). Read back, not run.
+
+- [x] `GasketsRockOffline_Sandbox`, pasted 2026-12-16 and read back: `RefreshScreens` (149,
+      58 steps, full access on), `ResolveConflict` (150, 101), `UploadChanges` (151, 503),
+      `Download Route` (152, 33). The old two are `UploadChanges_old` and
+      `Download Route_old`.
+- [x] New widget deployed to its `HTML` table (55,278 characters, marker present).
+
+To do:
+- [ ] Insert the new copy in an `OfflineApp` record, then `npm run publish-screens`. It
+      refuses until that record exists.
+- [ ] Delete `zProbe - OData Timestamps`, `zTest - Run And Report`, `zTest - Run By Name`
+      `zProbe - OData Key`, the two
+      `_old` scripts and `UploadChanges_old2 - WRONG RECORD, do not run` and
+      `UploadChanges_old3 - loses door sides`.
+- [ ] The offline sandbox master holds the sample route `TMctesterson` (10 locations, 48
+      equipment). Run `Prepare for Distribution` before copying it.
+
+To test:
+- [x] Conflict, locations (2026-12-16, sample location 28574, by script): upload after
+      an office edit sent nothing and returned both versions; Use office version
+      replaced the local comment and cleared the queue; Keep mine then uploaded 1; a
+      further edit uploaded with no false conflict, and cleared the field back to blank.
+      An unanswered conflict stays queued and is reported again.
+- [x] Conflict, equipment (2026-12-16, sample row 379887, Testing Location 1#): detection,
+      Use office version, Keep mine, and a follow-up edit with no false conflict.
+      Testing found `UploadChanges` addressing `CUSTOMER_EQUIPMENT(__kp)`, which OData
+      reads as the internal record id: it would have updated another customer's
+      equipment (378667). Deletes had the same fault. Locations unaffected (13 of 13
+      checked match). Fixed: address from the lookup's `@odata.id`; refuse if an `__ID`
+      matches more than one record. Installed in the offline sandbox with Genie (script
+      159, 521 steps); Keep mine then updated 379887 and left 378667 alone.
+      Row restored; its three flags hold 0 where they were blank (server auto-enter).
+- [x] Door choices, creates and deletes (2026-12-16, by script, script 160, 608 steps): an
+      edit and two creates kept door, sides, magnet sides and footage; three deletes.
+      A delete's empty reply (error 10) was reported as "could not reach the server"
+      though it had worked; fixed. Test rows removed.
+- [ ] Not run: the duplicate-`__ID` refusal, and a resend that fails partway.
+- [ ] Clearing a date or number on the device does not clear it in the office: empty
+      ones are left out of the upload. Confirmed with Date_Gasket_Installed.
+- [ ] **Every earlier `UploadChanges` has this fault**, including copies already handed
+      out. Equipment edits uploaded by them went to the wrong record and gave it the
+      edited row's `__ID`: the likely cause of the duplicate `__ID`s and of A91178 "did not
+      update" (2026-10-15). Find and repair those records; check whether any copy has
+      uploaded to production. `Dedupe __ID` gave the extra copy a new id but did not
+      undo its overwritten fields.
+- [ ] Conflict dialog tapped inside FileMaker (so far only in the browser mock).
+- [ ] Screens: change the widget, `publish-screens`, Update Route; the page reloads.
+- [ ] On an iPad: Update App. Opening the office file and then closing this one in one
+      script is unproven on FileMaker Go.
+
+Copies installed before this have no check, so they need one last manual reinstall.
+
+## Location form, contacts, delete unsent (2026-12-16, sandbox only)
+
+The last five items on ClickUp 868k4jgre. Live in `GasketsRockOffline_Sandbox` and
+`GSR_Gaskets Rock_Sandbox`:
+
+- New: `SaveContact`, `UploadContacts`, `DeleteNewLocation`, `OpenLink`; in GSR,
+  `Save Field Location`, `Save Field Contact`.
+- Edited in place: `SaveLocation`, `ResolveConflict`, `GetLocationList`,
+  `SaveEquipmentList`, `Import Route`, `OpenAppUpdate`, `Prepare for Distribution`
+  (waiting counts include contacts), `CheckForUpdate`, `RefreshScreens` (version 2).
+- `UploadChanges` edited in place (calls the two office scripts); matches the generated script.
+- Screens installed (`needs=2`), including the fix for "?-0-0" showing as Next Visit on a
+  location that has never been visited (`normalizeFmJson`).
+
+`UploadToHTML` ends with a "New version uploaded" message. Until someone clicks OK, every
+other script in FileMaker waits behind it.
+
+Run in the sandbox device copy: save a new location, add a contact with email and phone, add
+equipment, delete the location. All of that run's records were removed.
+
+Uploaded to `GSR_Gaskets Rock_Sandbox` and checked there:
+
+- New location, contact and equipment: 3 sent, 0 failed. Shipping came from the customer.
+- Upload again: 0 sent, nothing duplicated.
+- New billing and shipping: the location got its own addresses; the customer's shared
+  shipping address was not changed.
+- Office and device both edited: conflict reported, office not overwritten. "Use office
+  version" and "Keep mine" both applied correctly.
+
+Each address change adds an Address record and leaves the old one on the location.
+
+The ZZ TEST records from this test were deleted from both sandbox files on 2026-12-16.
+
+Not tested: `OpenLink` (calls and emails) on an iPad, refusal to delete an office location,
+saves under the FieldTech account, and an address edit on an office location that has a full
+name but no brand (the name should stay as it is).

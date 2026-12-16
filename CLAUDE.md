@@ -29,6 +29,11 @@ next regeneration silently discards the change.
 | `Backfill __ID`, `... - Run on Server` (**GSR data file**) | `generate-backfill-ids.js` | `generate-backfill-ids` |
 | `Dedupe __ID`, `... - Run on Server` (**GSR data file**) | `generate-dedupe-ids.js` | `generate-dedupe-ids` |
 | `Download Offline App` (**UI file**, button target) | `generate-ui-download-script.js` | `generate-ui-download-script` |
+| `CheckForUpdate`, `OpenAppUpdate`, `RefreshScreens` (full access) | `generate-app-update.js` | `generate-app-update` |
+| `ResolveConflict` | `generate-resolve-conflict.js` | `generate-resolve-conflict` |
+| `SaveContact`, `UploadContacts` (offline file), `Save Field Contact` (**GSR data file**) | `generate-contacts.js` | see `package.json` |
+| `DeleteNewLocation`, `OpenLink` (offline file) | `generate-location-tools.js` | see `package.json` |
+| `Save Field Location` (**GSR data file**) | `generate-save-field-location.js` | see `package.json` |
 | field definitions | `generate-sync-fields.js <TableName>` | `generate-sync-fields` |
 
 ## Which file each script goes in
@@ -41,8 +46,8 @@ into the wrong file twice; check the window title before pasting.
 
 | File | Scripts |
 |---|---|
-| Offline (`GasketsRockOffline`, `_Sandbox`) | `Startup`, `GetLocationList`, `GetLocationDetail`, `SaveEquipmentList`, `SaveLocation`, `UploadChanges`, `Initial Download`, `Prepare for Distribution`, `Import Route`, `Download Route`, `First Setup`; house `UploadToHTML`. |
-| Data (`GSR_Gaskets Rock`, `_Sandbox`) | `Build Route Export` (runs on the server, called over OData), `Download Offline App` (exports `OfflineApp::File`, opens the copy). Tables `OfflineApp`, `RouteExports`. |
+| Offline (`GasketsRockOffline`, `_Sandbox`) | `Startup`, `GetLocationList`, `GetLocationDetail`, `SaveEquipmentList`, `SaveLocation`, `UploadChanges`, `Initial Download`, `Prepare for Distribution`, `Import Route`, `Download Route`, `First Setup`, `CheckForUpdate`, `OpenAppUpdate`, `RefreshScreens`, `ResolveConflict`, `SaveContact`, `UploadContacts`, `DeleteNewLocation`, `OpenLink`; house `UploadToHTML`. |
+| Data (`GSR_Gaskets Rock`, `_Sandbox`) | `Build Route Export`, `Save Field Location`, `Save Field Contact` (run on the server, called over OData), `PublishScreens` (from `generate-app-update.js`), `Download Offline App` (exports `OfflineApp::File`, opens the copy). Tables `OfflineApp`, `RouteExports`. |
 | UI (`GasketsRock`, `_Sandbox`) | `Download Offline App` (a hand-off: Perform Script from file "Data"; refuses outside the sandbox) and the **Download offline app button** (added by hand, hide condition `not inSandbox`) that runs it. |
 
 `zProbe*` scripts are throwaway tests; each generator's header says which file
@@ -68,7 +73,7 @@ The files start with `<Script>`, so they paste as whole named scripts.
 **Paste callees before callers.** A Perform Script step binds to the script of
 that name *when it is pasted*; pasting a caller first leaves it pointing at
 nothing, or at an old copy you then delete -- and the call fails silently.
-Offline order: `Import Route`, `Download Route`, `Startup`, then `First Setup`. After replacing
+Offline order: `Import Route`, `RefreshScreens`, `Download Route`, `Startup`, then `First Setup`. After replacing
 `Startup`, re-point File Options -> Script Triggers -> OnFirstWindowOpen.
 
 A script already in the file is not replaced — rename the old one first, verify the
@@ -126,7 +131,35 @@ outbound script.
 
 **Conflicts.** `Initial Download` records the server's `zzModifiedTimestamp` in
 `z_serverModTimestamp`. `UploadChanges` re-reads it before a PATCH and refuses the
-row if it moved, reporting it rather than overwriting the office's edit.
+row if it moved, returning both versions. The widget shows the differing fields and
+`ResolveConflict` applies the answer: Keep mine (stays queued, stamped with the office
+time the tech saw) or Use office version (local values replaced, nothing queued).
+`scripts/uploadTables.js` is the shared field list for both scripts.
+
+**Never use `JSON.Types.GetTimestampFromISO`.** It is commented out in full in this
+file and always returns "" -- conflicts were never detected until 2026-12-16. Use
+`S.isoTimestamp()`.
+
+**Addresses and contacts go through office scripts, not row fields.** An office address
+is a shared Address record plus a copy on the location, so `UploadChanges` sends the row
+and then calls `Save Field Location`. `UploadContacts` calls `Save Field Contact`. Every
+"how many are waiting" count uses `S.pendingCount()` (equipment, locations, contacts).
+
+## Updating installed copies
+
+`scripts/appVersion.json` holds both numbers.
+
+- **Screens** (widget): `npm run publish-screens` writes the build to
+  `OfflineApp::Screens` in the data file (script `PublishScreens` there). Never the data
+  file's `HTML` table: it lives in `GasketsRock_Static`, shared with production, and
+  OData cannot read it. `Download Route` -> `RefreshScreens` copies it to the iPad and the page
+  reloads. If the new screens call a script or field older copies lack, raise
+  `appVersion` and `screensNeedApp` together; older copies then skip those screens.
+- **File** (scripts, fields, layouts): raise `appVersion`, run `generate-app-update`,
+  re-paste `CheckForUpdate` and `RefreshScreens`, insert the new copy into
+  `OfflineApp::File`, then set `OfflineApp::AppVersion` to the same number. Copies with
+  a lower number show Update App. Setting it higher than the file's own number makes
+  the banner permanent.
 
 ## OData
 
@@ -139,6 +172,20 @@ TO name in `GSR_Gaskets Rock(_Sandbox)`: `CUSTOMER_EQUIPMENT` (base
 404s "Table not defined in database", iPad upload 2026-10-15), `Locations`,
 `RouteExports`. `generate-initial-download.js` still uses base-table names and
 predates this; Import Route replaced it.
+
+**`Entity(n)` is FileMaker's internal record id, not the primary key.** They happen to
+match on `Locations` but not on `CUSTOMER_EQUIPMENT`, where `(379887)` is another
+customer's equipment. Until 2026-12-16 `UploadChanges` addressed updates and deletes by
+key. Look the row up by `__ID` and use the `@odata.id` it returns.
+
+**The office recalculates some fields when others arrive, even in the same request**
+(`Door` from the type, `DoorOption` and `NoMagnet` from `Door`, `gasketLinearSub_Ft` from
+sides and sizes), and still answers success. `resend` in `scripts/uploadTables.js` sends
+those again, in order, once the row is in. Check a new upload field's server auto-enter
+before adding it.
+
+**A successful DELETE returns no body, which `Insert from URL` reports as error 10.**
+Judge it by the HTTP status.
 
 `$select` must never include local-only sync fields (`f_pendingSync`,
 `z_syncAction`, `z_localModTimestamp`, `z_serverModTimestamp`, `z_lastDownload`,
@@ -188,6 +235,9 @@ Confirmed against this file: 1 Perform Script, 6 Go to Layout, 7 New Record,
 
 ## Gotchas
 
+- Office equipment created before September 2026 may have a blank `__ID`.
+  `Build Route Export` fills in a route's blanks before exporting. On the device,
+  treat a blank one as present but not editable, never as missing.
 - A script the widget calls must not change the main window's layout --
   leaving Home unloads the web viewer, so the callback is lost and the user is
   stranded on a sync layout. Open `S.workWindow(layout)` (a card) for record

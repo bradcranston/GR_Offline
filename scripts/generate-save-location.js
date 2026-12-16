@@ -12,8 +12,8 @@
 //     would be overwritten on the next commit.
 //   - VisitNextDate is auto-entered from VisitLast + VisitNext, so the
 //     tech edits VisitNext (weeks) and the date follows.
-//   - ShipAddress1 and Pricing_ID are lookups from related records. They
-//     would appear to save and then revert, so they are not writable.
+//   - Pricing_ID is a lookup from the customer. It would appear to save and
+//     then revert, so it is not writable.
 // -----------------------------------------------------------------------
 
 const fs = require("fs");
@@ -24,15 +24,15 @@ const TO = "Locations";
 const LAYOUT = { id: 5, name: "LocationsSync" };
 const WEBVIEWER = "web";
 
+const { ADDRESS_FIELDS } = require("./uploadTables");
+
 const WRITABLE_FIELDS = [
   "LocationName_Brand",
   "LocationName_Identifier",
   "LocationName_Number",
-  "PhysicalAddress1",
-  "PhysicalAddress2",
-  "PhysicalCity",
-  "PhysicalState",
-  "PhysicalZip",
+  "NoName",
+  "NoNumber",
+  ...ADDRESS_FIELDS,
   "VisitNext",
   "Comments",
 ];
@@ -115,9 +115,11 @@ function build() {
     S.comment(""),
     S.banner("APPLY THE EDITS"),
     S.comment("Only these fields. Location_Name and VisitNextDate are auto-entered"),
-    S.comment("from other fields, and ShipAddress1 / Pricing_ID are lookups."),
+    S.comment("from other fields, and Pricing_ID is a lookup."),
+    S.comment("A field the widget didn't send is left alone, never blanked."),
+    S.setVar("$sent", `JSONListKeys ( $parameter ; "" )`),
     ...WRITABLE_FIELDS.flatMap((f) => [
-      S.ifStep(`JSONGetElement ( $parameter ; "${f}" ) ≠ "?"`),
+      S.ifStep(`not IsEmpty ( FilterValues ( "${f}" ; $sent ) )`),
       S.setFieldByName(`"${TO}::${f}"`, `JSONGetElement ( $parameter ; "${f}" )`),
       S.endIf(),
     ]),
@@ -136,7 +138,7 @@ function build() {
     S.setVar("$json", `${TO}::asJSON`),
     S.setVar(
       "$result",
-      `JSONSetElement ( "{}" ; [ "success" ; True ; JSONBoolean ] ; [ "created" ; not $found ; JSONBoolean ] ; [ "location" ; $json ; JSONObject ] )`
+      `JSONSetElement ( "{}" ; [ "success" ; True ; JSONBoolean ] ; [ "created" ; not $found ; JSONBoolean ] ; [ "pendingCount" ; ${S.pendingCount()} ; JSONNumber ] ; [ "location" ; $json ; JSONObject ] )`
     ),
     ...S.callBack(),
     S.exitScript("$result"),

@@ -7,7 +7,9 @@ import { escapeHtml } from "../utils.js";
 //   await showAlert("3 changes uploaded.", { title: "Upload complete" });
 //   if (await showConfirm("Remove this?", { okLabel: "Remove", danger: true })) ...
 
-function openDialog({ title, message, buttons }) {
+// bodyHtml: extra markup under the message, already escaped by the caller.
+// noDefault: a real choice -- Enter must not pick one of the answers.
+function openDialog({ title, message, buttons, bodyHtml = "", noDefault = false }) {
   return new Promise((resolve) => {
     const overlay = document.createElement("div");
     overlay.className = "dialog-overlay";
@@ -15,6 +17,7 @@ function openDialog({ title, message, buttons }) {
       <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialogTitle">
         <h2 class="dialog-title" id="dialogTitle">${escapeHtml(title)}</h2>
         <p class="dialog-message">${escapeHtml(message)}</p>
+        ${bodyHtml}
         <div class="dialog-buttons">
           ${buttons
             .map(
@@ -39,7 +42,7 @@ function openDialog({ title, message, buttons }) {
       if (e.key === "Escape") {
         e.stopPropagation();
         finish(buttons[0].value);
-      } else if (e.key === "Enter") {
+      } else if (e.key === "Enter" && !noDefault) {
         e.preventDefault();
         e.stopPropagation();
         finish(buttons[buttons.length - 1].value);
@@ -52,7 +55,9 @@ function openDialog({ title, message, buttons }) {
     });
     document.addEventListener("keydown", onKeydown, true);
     document.body.appendChild(overlay);
-    overlay.querySelector(".dialog-buttons button:last-child").focus();
+    overlay
+      .querySelector(`.dialog-buttons button:${noDefault ? "first" : "last"}-child`)
+      .focus();
   });
 }
 
@@ -74,6 +79,32 @@ export function showConfirm(
     buttons: [
       { label: cancelLabel, className: "btn-secondary", value: false },
       { label: okLabel, className: danger ? "btn-danger" : "btn-primary", value: true },
+    ],
+  });
+}
+
+// One record changed both here and in the office. rows: [{ label, mine, office }].
+// Resolves "mine", "office", or null to decide later.
+export function showConflict({ title, message, rows }) {
+  const cell = (v) => (v === "" ? `<span class="conflict-blank">blank</span>` : escapeHtml(v));
+  return openDialog({
+    title,
+    message,
+    noDefault: true,
+    bodyHtml: `
+      <table class="conflict-table">
+        <thead><tr><th></th><th>This iPad</th><th>Office</th></tr></thead>
+        <tbody>${rows
+          .map(
+            (r) =>
+              `<tr><th scope="row">${escapeHtml(r.label)}</th><td>${cell(r.mine)}</td><td>${cell(r.office)}</td></tr>`
+          )
+          .join("")}</tbody>
+      </table>`,
+    buttons: [
+      { label: "Decide later", className: "btn-secondary", value: null },
+      { label: "Use office version", className: "btn-secondary", value: "office" },
+      { label: "Keep mine", className: "btn-primary", value: "mine" },
     ],
   });
 }

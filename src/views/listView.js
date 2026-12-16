@@ -3,7 +3,7 @@ import { escapeHtml, formatAddress, formatSince } from "../utils.js";
 export function renderLocationList(
   root,
   locations,
-  { onSelect, onUpload, onDownloadRoute, onNewLocation, pendingCount = 0, cachedAt = null, stale = false } = {}
+  { onSelect, onUpload, onDownloadRoute, onNewLocation, onUpdateApp, updateAvailable = false, pendingCount = 0, cachedAt = null, stale = false } = {}
 ) {
   const items = locations || [];
   const cacheNote = cachedAt
@@ -21,11 +21,19 @@ export function renderLocationList(
           : ""
       }
       <button class="btn btn-secondary btn-new-location" id="newLocationBtn">+ Location</button>
-      <button class="btn btn-new-location" id="updateRouteBtn">Update Route</button>
+      <button class="btn btn-new-location" id="updateRouteBtn">Update Locations</button>
       <button class="btn btn-upload ${
         pendingCount ? "btn-upload-pending" : ""
       }" id="uploadBtn">Upload${pendingCount ? ` (${pendingCount})` : ""}</button>
     </header>
+    ${
+      updateAvailable
+        ? `<div class="update-banner">
+      <span>A new version of this app is available.</span>
+      <button class="btn btn-primary" id="updateAppBtn">Update App</button>
+    </div>`
+        : ""
+    }
     <div class="search-bar">
       <input
         type="search"
@@ -89,12 +97,17 @@ export function renderLocationList(
 
   const uploadEl = root.querySelector("#uploadBtn");
   if (uploadEl) {
-    uploadEl.addEventListener("click", () => onUpload && onUpload(uploadEl));
+    uploadEl.addEventListener("click", () => onUpload && onUpload());
   }
 
   const updateEl = root.querySelector("#updateRouteBtn");
   if (updateEl) {
     updateEl.addEventListener("click", () => onDownloadRoute && onDownloadRoute());
+  }
+
+  const updateAppEl = root.querySelector("#updateAppBtn");
+  if (updateAppEl) {
+    updateAppEl.addEventListener("click", () => onUpdateApp && onUpdateApp());
   }
 
   listEl.addEventListener("click", (e) => {

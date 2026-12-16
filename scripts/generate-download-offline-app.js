@@ -63,7 +63,7 @@ function build() {
     S.comment(""),
     S.showCustomDialogButtons(
       `"Download the field app"`,
-      `"This installs the field app on this iPad for " & $account & " and downloads your route." & ¶ & ¶ & "If the field app is already on this iPad it will be replaced -- upload any changes you haven't sent first."`,
+      `"This installs the field app on this iPad for " & $account & " and downloads your locations." & ¶ & ¶ & "If the field app is already on this iPad it will be replaced -- upload any changes you haven't sent first."`,
       ["Cancel", "Download"]
     ),
     S.ifStep("Get ( LastMessageChoice ) ≠ 2"),

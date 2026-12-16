@@ -27,125 +27,120 @@
 // send step; don't reintroduce either.
 // -----------------------------------------------------------------------
 
+// The HTTP pieces are shared with UploadContacts (generate-contacts.js).
+
 const fs = require("fs");
 const path = require("path");
 const S = require("./fmSteps");
 
 const HOST = "https://gr.cranstonhost.com/fmi/odata/v4/";
 const WEBVIEWER = "web";
-const AUTH_FN = "_ODataAuth ( )";
 
-// OData addresses base tables, not table occurrences (proven against the
-// sandbox: /Profiles and /Users resolve, and neither has a TO of that name).
-const PASSES = [
-  {
-    label: "LOCATIONS",
-    to: "Locations",
-    entity: "Locations",
-    layout: { id: 5, name: "LocationsSync" },
-    serverKey: "__kp_Location",
-    allowDelete: false,
-    text: [
-      "LocationName_Brand",
-      "LocationName_Identifier",
-      "LocationName_Number",
-      "PhysicalAddress1",
-      "PhysicalAddress2",
-      "PhysicalCity",
-      "PhysicalState",
-      "PhysicalZip",
-      "Comments",
-    ],
-    number: ["VisitNext"],
-    date: [],
-    createOnlyNumbers: ["_kf_Customer"],
-  },
-  {
-    label: "EQUIPMENT",
-    to: "CUSTOMER_EQUIPMENT",
-    entity: "CUSTOMER_EQUIPMENT", // OData addresses table occurrences; no TO is named CustomersEquipment (404, iPad 2026-10-15)
-    layout: { id: 7, name: "EquipmentSync" },
-    serverKey: "__kp_CustomerEquipment",
-    allowDelete: true,
-    parentKey: "_kf_Location",
-    text: [
-      "ProductType",
-      "Manufacturer",
-      "Refrigerator_Type",
-      "Equipment_Location_Description",
-      "Gasket_Profile",
-      "Door",
-      "DoorOption",
-      "InvertedProfile",
-      "NoMagnet",
-      "Item_Note",
-    ],
-    number: [
-      "Label_Number",
-      "Height",
-      "Width",
-      "Qty",
-      "gasketLinearSub_Ft",
-      "Custom_Price",
-      "f_backerRodNeeded",
-      "f_fillerNeeded",
-      "f_substitutePart",
-      // _kf_Equipment is deliberately absent. Despite the _kf_ prefix it is
-      // not a foreign key: it is a second auto-enter serial on this table
-      // (server next value 823978, ten behind __kp_CustomerEquipment), a
-      // leftover primary key that nothing reads and no relationship uses.
-      // The server fills it on create. Sending it would push this device's
-      // local serial into the server's field for no gain.
-    ],
-    date: ["Date_Gasket_Installed"],
-    createOnlyNumbers: ["_kf_Location"],
-  },
-];
-
-function curlFor(method, withBody) {
-  const parts = [
-    `"--X ${method}`,
-    '--H \\"Accept: application/json\\"',
-    '--H \\"OData-Version: 4.0\\"',
-  ];
-  if (withBody) parts.push('--H \\"Content-Type: application/json\\"');
-  parts.push(`--H \\"Authorization: Basic " & ${AUTH_FN} & "\\"`);
-  if (withBody) parts.push("--data @$body");
-  parts.push("--location");
-  parts.push("--dump-header $headerResponse");
-  parts.push('"');
-  return parts.join("\n");
-}
-
-// HTTP status of the final response. --location can produce several header
-// blocks, so take the last "HTTP/" line. A status check catches 401/403/404
-// with non-JSON bodies that an error.message check alone would miss.
-const STATUS_CALC = `Let ( p = Position ( $headerResponse ; "HTTP/" ; Length ( $headerResponse ) ; -1 ) ; GetAsNumber ( Middle ( $headerResponse ; Position ( $headerResponse ; " " ; p ; 1 ) + 1 ; 3 ) ) )`;
+const { PASSES } = require("./uploadTables");
+const { httpCall } = require("./odataCall");
 
 const OK = `IsEmpty ( $err ) and not $skip`;
 
-function httpCall(method, withBody, urlCalc, failPrefix) {
+// Entity(n) means FileMaker's internal record id, NOT the primary key. The two
+// match on Locations but not on CUSTOMER_EQUIPMENT: (379887) returned key 378667,
+// another customer's equipment (sandbox, 2026-12-16). Never build an address from
+// __kp_*; take it from the lookup's own @odata.id.
+const recordIdFrom = (path) =>
+  `Let ( [ u = JSONGetElement ( $response ; "${path}" ) ; p = Position ( u ; "(" ; Length ( u ) ; -1 ) ] ; If ( p > 0 and Right ( u ; 1 ) = ")" ; Filter ( Middle ( u ; p + 1 ; 99 ) ; "0123456789" ) ; "" ) )`;
+const RECORD_ID_CALC = recordIdFrom("value[0]['@odata.id']");
+
+function reportFailure(cfg, err) {
+  const T = cfg.to;
   return [
-    S.setVar("$url", urlCalc),
-    S.setVar("$curl", curlFor(method, withBody)),
-    S.setVar("$headerResponse", `""`),
-    S.insertFromURL("$url", "$curl", "$response"),
-    S.setVar("$netError", "Get ( LastError )"),
-    S.setVar("$status", STATUS_CALC),
-    S.ifStep(`$netError ≠ 0`),
-    S.setVar("$err", `"${failPrefix}: could not reach the server (error " & $netError & ")."`),
-    S.elseStep(),
-    S.ifStep(`$status < 200 or $status > 299`),
+    S.setVar("$failed", "$failed + 1"),
+    S.comment("Say why -- the count alone left the tech (and us) guessing."),
+    S.setVar(
+      "$failures",
+      `JSONSetElement ( $failures ; "[" & ValueCount ( JSONListKeys ( $failures ; "" ) ) & "]" ; JSONSetElement ( "{}" ; [ "table" ; "${cfg.label}" ; JSONString ] ; [ "__ID" ; ${T}::__ID ; JSONString ] ; [ "label" ; ${T}::${cfg.labelField} ; JSONString ] ; [ "error" ; ${err} ; JSONString ] ) ; JSONObject )`
+    ),
+  ];
+}
+
+// Sends the fields the server recalculates again, in cfg.resend's order, once the row is
+// in. Leaves $err empty (the row did arrive) and any problem in $resendErr. $response
+// then holds the latest reply, which is what the timestamp step below reads.
+function resendSteps(cfg) {
+  if (!cfg.resend) return [];
+  const T = cfg.to;
+  const any = cfg.resend.map((r) => `( ${r.when(T)} )`).join(" or ");
+  return [
+    S.comment(""),
+    S.banner(`${cfg.label}: SEND AGAIN WHAT THE SERVER RECALCULATES`),
+    S.comment("The server resets these when the fields they depend on arrive, even in the"),
+    S.comment("same request. Sent by themselves, the tech's values are what stay."),
+    S.ifStep(`$action = "create" and ( ${any} )`),
+    S.setVar("$recordID", recordIdFrom("['@odata.id']")),
+    S.ifStep(`IsEmpty ( $recordID )`),
+    ...httpCall(
+      "GET",
+      false,
+      `$base & "${cfg.entity}?$filter=__ID eq '" & ${T}::__ID & "'&$select=${cfg.serverKey}"`,
+      "Saved, but not completely"
+    ),
+    S.ifStep(`IsEmpty ( $err ) and IsEmpty ( JSONGetElement ( $response ; "value[1]" ) )`),
+    S.setVar("$recordID", RECORD_ID_CALC),
+    S.endIf(),
+    S.ifStep(`IsEmpty ( $err ) and IsEmpty ( $recordID )`),
+    S.setVar("$err", `"Saved, but not completely: the server did not say where the record is."`),
+    S.endIf(),
+    S.endIf(),
+    S.endIf(),
+    ...cfg.resend.flatMap(({ fields, when, failed }) => [
+      S.ifStep(`IsEmpty ( $err ) and ( ${when(T)} )`),
+      S.setVar(
+        "$body",
+        `JSONSetElement ( "{}" ; ${fields
+          .map(([f, type]) => `[ "${f}" ; ${type === "JSONNumber" ? `GetAsNumber ( ${T}::${f} )` : `${T}::${f}`} ; ${type} ]`)
+          .join(" ; ")} )`
+      ),
+      ...httpCall("PATCH", true, `$base & "${cfg.entity}(" & $recordID & ")"`, failed),
+      S.endIf(),
+    ]),
+    S.setVar("$resendErr", "$err"),
+    S.setVar("$err", `""`),
+  ];
+}
+
+// Hands a location's addresses and name choices to the server script, then copies back
+// what the office ended up with. Like the resend: a failure leaves the row queued as an
+// update, with the reason in $resendErr.
+function finishSteps(cfg) {
+  if (!cfg.finish) return [];
+  const T = cfg.to;
+  const { script, failed, flags, text } = cfg.finish;
+  return [
+    S.comment(""),
+    S.banner(`${cfg.label}: LET THE OFFICE FINISH IT`),
+    S.setVar(
+      "$body",
+      `JSONSetElement ( "{}" ; "scriptParameterValue" ; JSONSetElement ( $extra ; "__ID" ; ${T}::__ID ; JSONString ) ; JSONString )`
+    ),
+    ...httpCall("POST", true, `$base & "Script.${script}"`, failed),
+    S.ifStep(`IsEmpty ( $err )`),
+    S.setVar("$done", `JSONGetElement ( $response ; "scriptResult.resultParameter" )`),
+    S.ifStep(`JSONGetElement ( $done ; "ok" ) ≠ 1`),
     S.setVar(
       "$err",
-      `"${failPrefix}: server said " & $status & Case ( not IsEmpty ( JSONGetElement ( $response ; "error.message" ) ) and JSONGetElement ( $response ; "error.message" ) ≠ "?" ; " -- " & JSONGetElement ( $response ; "error.message" ) ; "" ) & "."${withBody ? ` & If ( $status = 400 ; " Sent: " & Left ( $body ; 800 ) ; "" )` : ""}`
+      `"${failed}: " & Let ( m = JSONGetElement ( $done ; "error" ) ; If ( IsEmpty ( m ) or Left ( m ; 1 ) = "?" ; "no answer." ; m ) )`
+    ),
+    S.elseStep(),
+    ...[...flags, ...text].map((f) =>
+      S.setFieldByName(`"${T}::${f}"`, `JSONGetElement ( $done ; "location.${f}" )`)
     ),
     S.endIf(),
     S.endIf(),
+    S.setVar("$resendErr", "$err"),
+    S.setVar("$err", `""`),
   ];
 }
 
 function pass(cfg) {
+  const later = Boolean(cfg.resend || cfg.finish); // more to send once the row is in
   const T = cfg.to;
   const steps = [
     S.comment(""),
@@ -162,7 +157,8 @@ function pass(cfg) {
     S.setVar("$skip", "False"),
     S.setVar("$err", `""`),
     S.setVar("$isConflict", "False"),
-    S.setVar("$serverKey", `""`),
+    S.setVar("$recordID", `""`),
+    ...(later ? [S.setVar("$resendErr", `""`)] : []),
     S.setVar("$serverModified", `""`),
     S.comment(""),
     S.comment("Layout is set every iteration: a location create switches to"),
@@ -191,9 +187,10 @@ function pass(cfg) {
 
   steps.push(
     S.comment(""),
-    S.banner(`${cfg.label}: FIND THE SERVER'S KEY`),
-    S.comment("The device knows a row by __ID; OData addresses it by the server's"),
-    S.comment("numeric key. The same GET returns zzModifiedTimestamp for the conflict check."),
+    S.banner(`${cfg.label}: FIND THE SERVER'S RECORD`),
+    S.comment("The device knows a row by __ID; OData addresses it by FileMaker's internal"),
+    S.comment("record id, which is not __kp_*: using the key updates another record."),
+    S.comment("The same GET returns zzModifiedTimestamp for the conflict check."),
     S.ifStep(`${OK} and $action ≠ "create"`),
     ...httpCall(
       "GET",
@@ -202,13 +199,20 @@ function pass(cfg) {
       "Lookup failed"
     ),
     S.ifStep(`IsEmpty ( $err )`),
-    S.setVar("$serverKey", `JSONGetElement ( $response ; "value[0]${cfg.serverKey}" )`),
+    S.setVar("$recordID", RECORD_ID_CALC),
     S.setVar(
       "$serverModified",
-      `JSON.Types.GetTimestampFromISO ( $response ; "value[0]zzModifiedTimestamp" )`
+      S.isoTimestamp(`JSONGetElement ( $response ; "value[0]zzModifiedTimestamp" )`)
     ),
-    S.ifStep(`IsEmpty ( $serverKey ) or $serverKey = "?"`),
-    S.setVar("$serverKey", `""`),
+    S.ifStep(`not IsEmpty ( JSONGetElement ( $response ; "value[1]" ) )`),
+    S.comment("Guessing could change or delete the wrong one."),
+    S.setVar("$err", `"More than one office record has this ID. Nothing was sent -- tell the office."`),
+    S.elseStep(),
+    S.ifStep(`not IsEmpty ( JSONGetElement ( $response ; "value[0]" ) )`),
+    S.ifStep(`IsEmpty ( $recordID )`),
+    S.setVar("$err", `"The server did not say where this record is. Nothing was sent."`),
+    S.endIf(),
+    S.elseStep(),
     ...(cfg.allowDelete
       ? [
           S.ifStep(`$action = "delete"`),
@@ -221,19 +225,6 @@ function pass(cfg) {
     S.endIf(),
     S.endIf(),
     S.endIf(),
-    S.comment(""),
-    S.banner(`${cfg.label}: CONFLICT CHECK`),
-    S.comment("z_serverModTimestamp is the server's timestamp as of download. If it has"),
-    S.comment("moved, the office edited this row too. Leave both versions alone and say so."),
-    S.ifStep(
-      `${OK} and $action = "update" and not IsEmpty ( $serverModified ) and $serverModified ≠ "?" and not IsEmpty ( ${T}::z_serverModTimestamp ) and $serverModified ≠ ${T}::z_serverModTimestamp`
-    ),
-    S.setVar("$isConflict", "True"),
-    S.setVar("$err", `"Changed in the office since this device downloaded it. Not uploaded."`),
-    S.setVar(
-      "$conflicts",
-      `JSONSetElement ( $conflicts ; "[" & ValueCount ( JSONListKeys ( $conflicts ; "" ) ) & "]" ; JSONSetElement ( "{}" ; [ "table" ; "${cfg.label}" ; JSONString ] ; [ "__ID" ; ${T}::__ID ; JSONString ] ) ; JSONObject )`
-    ),
     S.endIf(),
     S.comment(""),
     S.banner(`${cfg.label}: BUILD THE BODY`),
@@ -266,6 +257,42 @@ function pass(cfg) {
       ),
       S.endIf(),
     ]),
+    ...(cfg.finish
+      ? [
+          S.setVar(
+            "$extra",
+            `JSONSetElement ( "{}" ; ${[
+              ...cfg.finish.flags.map((f) => `[ "${f}" ; GetAsBoolean ( ${T}::${f} ) ; JSONNumber ]`),
+              ...cfg.finish.text.map((f) => `[ "${f}" ; ${T}::${f} ; JSONString ]`),
+            ].join(" ; ")} )`
+          ),
+        ]
+      : []),
+    S.endIf(),
+    S.comment(""),
+    S.banner(`${cfg.label}: CONFLICT CHECK`),
+    S.comment("z_serverModTimestamp is the server's timestamp as of download. If it has"),
+    S.comment("moved, the office edited this row too. Send nothing; fetch the office's"),
+    S.comment("values so the tech can compare the two and choose (ResolveConflict)."),
+    S.ifStep(
+      `${OK} and $action = "update" and not IsEmpty ( $serverModified ) and not IsEmpty ( ${T}::z_serverModTimestamp ) and GetAsNumber ( $serverModified ) ≠ GetAsNumber ( ${T}::z_serverModTimestamp )`
+    ),
+    ...httpCall(
+      "GET",
+      false,
+      `$base & "${cfg.entity}?$filter=__ID eq '" & ${T}::__ID & "'&$select=${["__ID", "zzModifiedTimestamp", ...cfg.text, ...cfg.number, ...cfg.date, ...(cfg.finish ? [...cfg.finish.flags, ...cfg.finish.text] : [])].join(",")}"`,
+      "Could not read the office's version"
+    ),
+    S.ifStep(`IsEmpty ( $err )`),
+    S.setVar("$isConflict", "True"),
+    S.setVar("$err", `"Changed in the office since this device downloaded it. Not uploaded."`),
+    S.setVar(
+      "$conflicts",
+      `JSONSetElement ( $conflicts ; "[" & ValueCount ( JSONListKeys ( $conflicts ; "" ) ) & "]" ; JSONSetElement ( "{}" ; [ "table" ; "${cfg.label}" ; JSONString ] ; [ "__ID" ; ${T}::__ID ; JSONString ] ; [ "label" ; ${T}::${cfg.labelField} ; JSONString ] ; [ "officeModified" ; JSONGetElement ( $response ; "value[0]zzModifiedTimestamp" ) ; JSONString ] ; [ "device" ; ${
+        cfg.finish ? `Left ( $body ; Length ( $body ) - 1 ) & "," & Middle ( $extra ; 2 ; Length ( $extra ) )` : "$body"
+      } ; JSONObject ] ; [ "office" ; JSONGetElement ( $response ; "value[0]" ) ; JSONObject ] ) ; JSONObject )`
+    ),
+    S.endIf(),
     S.endIf(),
     S.comment(""),
     S.banner(`${cfg.label}: SEND`),
@@ -273,14 +300,14 @@ function pass(cfg) {
     ...httpCall("POST", true, `$base & "${cfg.entity}"`, "Create failed"),
     S.endIf(),
     S.ifStep(`${OK} and $action = "update"`),
-    ...httpCall("PATCH", true, `$base & "${cfg.entity}(" & $serverKey & ")"`, "Update failed"),
+    ...httpCall("PATCH", true, `$base & "${cfg.entity}(" & $recordID & ")"`, "Update failed"),
     S.endIf()
   );
 
   if (cfg.allowDelete) {
     steps.push(
-      S.ifStep(`${OK} and $action = "delete" and not IsEmpty ( $serverKey )`),
-      ...httpCall("DELETE", false, `$base & "${cfg.entity}(" & $serverKey & ")"`, "Delete failed"),
+      S.ifStep(`${OK} and $action = "delete" and not IsEmpty ( $recordID )`),
+      ...httpCall("DELETE", false, `$base & "${cfg.entity}(" & $recordID & ")"`, "Delete failed"),
       S.endIf()
     );
   }
@@ -309,15 +336,37 @@ function pass(cfg) {
     S.setFieldByName(`"${T}::${cfg.serverKey}"`, "$newKey"),
     S.endIf(),
     S.endIf(),
-    S.ifStep(`not IsEmpty ( JSONGetElement ( $response ; "zzModifiedTimestamp" ) ) and JSONGetElement ( $response ; "zzModifiedTimestamp" ) ≠ "?"`),
-    S.setFieldByName(
-      `"${T}::z_serverModTimestamp"`,
-      `JSON.Types.GetTimestampFromISO ( $response ; "zzModifiedTimestamp" )`
+    ...resendSteps(cfg),
+    ...finishSteps(cfg),
+    S.comment("Remember the server's timestamp for this upload. Without it the next edit"),
+    S.comment("to this row would look like a conflict with our own change. If the reply"),
+    S.comment("doesn't carry it, read it back; blank (no check) if even that fails."),
+    S.setVar("$newStamp", S.isoTimestamp(`JSONGetElement ( $response ; "zzModifiedTimestamp" )`)),
+    S.ifStep(`IsEmpty ( $newStamp )`),
+    ...httpCall(
+      "GET",
+      false,
+      `$base & "${cfg.entity}?$filter=__ID eq '" & ${T}::__ID & "'&$select=zzModifiedTimestamp"`,
+      "Read back failed"
     ),
+    S.ifStep(`IsEmpty ( $err )`),
+    S.setVar("$newStamp", S.isoTimestamp(`JSONGetElement ( $response ; "value[0]zzModifiedTimestamp" )`)),
     S.endIf(),
-    S.setFieldByName(`"${T}::f_pendingSync"`, "0"),
-    S.setFieldByName(`"${T}::z_syncAction"`, `""`),
-    S.setFieldByName(`"${T}::z_syncError"`, `""`),
+    S.endIf(),
+    S.setFieldByName(`"${T}::z_serverModTimestamp"`, "$newStamp"),
+    ...(later
+      ? [
+          S.comment("If only the later part failed the row is on the server: stay queued as an"),
+          S.comment("update, so a retry can never create it twice."),
+          S.setFieldByName(`"${T}::f_pendingSync"`, `If ( IsEmpty ( $resendErr ) ; 0 ; 1 )`),
+          S.setFieldByName(`"${T}::z_syncAction"`, `If ( IsEmpty ( $resendErr ) ; "" ; "update" )`),
+          S.setFieldByName(`"${T}::z_syncError"`, "$resendErr"),
+        ]
+      : [
+          S.setFieldByName(`"${T}::f_pendingSync"`, "0"),
+          S.setFieldByName(`"${T}::z_syncAction"`, `""`),
+          S.setFieldByName(`"${T}::z_syncError"`, `""`),
+        ]),
     S.commit()
   );
 
@@ -350,17 +399,20 @@ function pass(cfg) {
 
   if (cfg.allowDelete) steps.push(S.endIf()); // closes the delete / else
   steps.push(
-    S.setVar("$uploaded", "$uploaded + 1"),
+    ...(later
+      ? [
+          S.ifStep(`IsEmpty ( $resendErr )`),
+          S.setVar("$uploaded", "$uploaded + 1"),
+          S.elseStep(),
+          ...reportFailure(cfg, "$resendErr"),
+          S.endIf(),
+        ]
+      : [S.setVar("$uploaded", "$uploaded + 1")]),
     S.elseStep(),
     S.setFieldByName(`"${T}::z_syncError"`, "$err"),
     S.commit(),
     S.ifStep(`not $isConflict`),
-    S.setVar("$failed", "$failed + 1"),
-    S.comment("Say why -- the count alone left the tech (and us) guessing."),
-    S.setVar(
-      "$failures",
-      `JSONSetElement ( $failures ; "[" & ValueCount ( JSONListKeys ( $failures ; "" ) ) & "]" ; JSONSetElement ( "{}" ; [ "table" ; "${cfg.label}" ; JSONString ] ; [ "__ID" ; ${T}::__ID ; JSONString ] ; [ "label" ; ${T}::${cfg.label === "LOCATIONS" ? "Location_Name" : "Label_Number"} ; JSONString ] ; [ "error" ; $err ; JSONString ] ) ; JSONObject )`
-    ),
+    ...reportFailure(cfg, "$err"),
     S.endIf(),
     S.endIf(),
     S.endIf(),
@@ -420,6 +472,17 @@ function build() {
     S.endIf(),
     ...pass(PASSES[0]),
     ...pass(PASSES[1]),
+    S.comment(""),
+    S.banner("CONTACTS PASS"),
+    S.comment("After the locations, so a new location's contacts can follow it at once."),
+    S.performScriptWithParam("UploadContacts", `JSONSetElement ( "{}" ; "base" ; $base ; JSONString )`),
+    S.setVar("$contacts", "Get ( ScriptResult )"),
+    S.setVar("$uploaded", `$uploaded + GetAsNumber ( JSONGetElement ( $contacts ; "uploaded" ) )`),
+    S.setVar("$failed", `$failed + GetAsNumber ( JSONGetElement ( $contacts ; "failed" ) )`),
+    S.setVar(
+      "$failures",
+      `Let ( [ a = $failures ; b = JSONGetElement ( $contacts ; "failures" ) ] ; Case ( IsEmpty ( b ) or Left ( b ; 1 ) ≠ "[" or b = "[]" ; a ; a = "[]" ; b ; Left ( a ; Length ( a ) - 1 ) & "," & Middle ( b ; 2 ; Length ( b ) ) ) )`
+    ),
     S.comment(""),
     S.banner("REPORT BACK"),
     S.setVar(

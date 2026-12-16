@@ -93,10 +93,10 @@ function build() {
     S.endIf(),
     S.setVar(
       "$pending",
-      `Max ( 0 ; GetAsNumber ( ExecuteSQL ( "select count(*) from \\"CUSTOMER_EQUIPMENT\\" where \\"f_pendingSync\\" = 1" ; "" ; "" ) ) ) + Max ( 0 ; GetAsNumber ( ExecuteSQL ( "select count(*) from \\"Locations\\" where \\"f_pendingSync\\" = 1" ; "" ; "" ) ) )`
+      S.pendingCount()
     ),
     S.ifStep("$pending > 0"),
-    ...fail(`$pending & " change(s) haven't been uploaded yet. Upload them first, then download your route."`),
+    ...fail(`$pending & " change(s) haven't been uploaded yet. Upload them first, then update your locations."`),
     S.endIf(),
     S.setVar("$database", `Case ( inSandbox ; "GSR_Gaskets Rock_Sandbox" ; "GSR_Gaskets Rock" )`),
     S.setVar("$base", `${JSON.stringify(HOST)} & $database & "/"`),
