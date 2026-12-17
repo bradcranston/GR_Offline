@@ -9,7 +9,8 @@
 // [Guest] automatically (File Options) and this runs:
 //
 //   1. Refuses a name the master already has (Admin, [Guest] -- install probe
-//      run 2: Add Account 12, Re-Login 212), and a copy already set up.
+//      run 2: Add Account 12, Re-Login 212), and a copy already set up. The
+//      hosted master is never set up: it offers a plain sign-in instead.
 //      With no account (the widget's Set Up This iPad button, for a copy opened
 //      directly) it asks for the Gaskets Rock account name and checks it in the
 //      server's USERS before creating anything: a typo would otherwise leave
@@ -75,6 +76,22 @@ function build() {
     say("Already set up", `"This copy is already set up. Close it and open it again to sign in."`),
     S.exitScript(`""`),
     S.endIf(),
+    S.comment("The hosted master opens as [Guest] too. Finishing setup there would put one"),
+    S.comment("tech's account into every copy made from it, so offer a plain sign-in instead."),
+    S.ifStep(`Left ( Get ( FilePath ) ; 6 ) = "fmnet:"`),
+    S.showCustomDialogButtons(
+      `"This is the office copy"`,
+      `"This file is open from the server, so it can't be set up for one person. Sign in with an account this file already has. To set up an iPad, use the Download offline app button in Gaskets Rock."`,
+      ["Sign In", "Cancel"]
+    ),
+    S.ifStep("Get ( LastMessageChoice ) = 1"),
+    S.reLogin(),
+    S.ifStep(`Get ( AccountName ) ≠ "[Guest]"`),
+    S.performScript(0, "Startup"),
+    S.endIf(),
+    S.endIf(),
+    S.exitScript(`""`),
+    S.endIf(),
     S.comment(""),
     S.banner("NO ACCOUNT GIVEN: ASK, AND CHECK IT WITH THE SERVER"),
     S.comment("Borrows the password global for the name -- one text global, always cleared."),
@@ -102,6 +119,10 @@ function build() {
   ""
 )`
     ),
+    S.comment("A reserved name can never work: don't offer it again in the box."),
+    S.ifStep(`not IsEmpty ( FilterValues ( Lower ( $account ) ; "${RESERVED.join("¶")}" ) )`),
+    S.setVar("$account", `""`),
+    S.endIf(),
     S.ifStep("IsEmpty ( $problem )"),
     S.setVar("$auth", "_ODataAuth ( )"),
     S.comment("An apostrophe is doubled inside an OData string. No GetAsURLEncoded: the step"),
